@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#3d6eff",
+                        "accent-mint": "#1AC98E",
+                        "background-light": "#f5f6f8",
+                        "background-dark": "#0f1423",
+                    },
+                    fontFamily: {
+                        "display": ["Plus Jakarta Sans", "sans-serif"]
+                    },
+                    borderRadius: {"DEFAULT": "0.5rem", "lg": "1rem", "xl": "1.5rem", "full": "9999px"},
+                },
+            },
+        }
+    </script>
+<style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background-light dark:bg-background-dark text-slate-900 dark:text-slate-100 antialiased">
+<div class="relative flex h-auto min-h-screen w-full flex-col bg-background-light dark:bg-background-dark group/design-root overflow-x-hidden pb-24">
+<!-- TopAppBar -->
+<nav class="sticky top-0 z-50 flex items-center bg-background-light/80 dark:bg-background-dark/80 backdrop-blur-md p-4 justify-between border-b border-slate-200 dark:border-slate-800">
+<div class="text-slate-900 dark:text-slate-100 flex size-10 shrink-0 items-center justify-center cursor-pointer">
+<span class="material-symbols-outlined">arrow_back</span>
+</div>
+<h2 class="text-slate-900 dark:text-slate-100 text-[18px] font-bold leading-tight tracking-tight flex-1 text-center font-display">Tokyo Itinerary</h2>
+<div class="flex w-10 items-center justify-end">
+<button class="flex cursor-pointer items-center justify-center rounded-xl h-10 w-10 bg-transparent text-slate-900 dark:text-slate-100">
+<span class="material-symbols-outlined">settings</span>
+</button>
+</div>
+</nav>
+<!-- Itinerary Sections -->
+<div class="flex flex-col p-4 gap-2">
+<!-- Day 1 - Expanded -->
+<details class="flex flex-col bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden" open="">
+<summary class="flex cursor-pointer items-center justify-between gap-4 p-4 list-none">
+<div class="flex items-center gap-3">
+<span class="text-slate-900 dark:text-slate-100 text-base font-bold">Day 1 · Tokyo</span>
+</div>
+<span class="material-symbols-outlined text-slate-400 transition-transform group-open:rotate-180">expand_more</span>
+</summary>
+<div class="flex flex-col px-4 pb-4 gap-4">
+<!-- Place Row 1 -->
+<div class="flex items-center gap-4 py-2">
+<div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-white text-sm font-bold">1</div>
+<div class="flex flex-1 flex-col justify-center">
+<p class="text-slate-900 dark:text-slate-100 text-sm font-semibold">Shinjuku Gyoen National Garden</p>
+<p class="text-slate-500 dark:text-slate-400 text-xs">09:00 AM - 11:00 AM</p>
+</div>
+<button class="flex h-8 w-8 items-center justify-center rounded-lg bg-red-50 dark:bg-red-900/20 text-red-500">
+<span class="material-symbols-outlined text-[20px]">remove</span>
+</button>
+</div>
+<!-- Place Row 2 -->
+<div class="flex items-center gap-4 py-2 border-t border-slate-100 dark:border-slate-800">
+<div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-white text-sm font-bold">2</div>
+<div class="flex flex-1 flex-col justify-center">
+<p class="text-slate-900 dark:text-slate-100 text-sm font-semibold">Meiji Jingu Shrine</p>
+<p class="text-slate-500 dark:text-slate-400 text-xs">11:30 AM - 01:00 PM</p>
+</div>
+<button class="flex h-8 w-8 items-center justify-center rounded-lg bg-red-50 dark:bg-red-900/20 text-red-500">
+<span class="material-symbols-outlined text-[20px]">remove</span>
+</button>
+</div>
+<!-- Place Row 3 -->
+<div class="flex items-center gap-4 py-2 border-t border-slate-100 dark:border-slate-800">
+<div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-white text-sm font-bold">3</div>
+<div class="flex flex-1 flex-col justify-center">
+<p class="text-slate-900 dark:text-slate-100 text-sm font-semibold">Harajuku Takeshita Street</p>
+<p class="text-slate-500 dark:text-slate-400 text-xs">01:30 PM - 03:30 PM</p>
+</div>
+<button class="flex h-8 w-8 items-center justify-center rounded-lg bg-red-50 dark:bg-red-900/20 text-red-500">
+<span class="material-symbols-outlined text-[20px]">remove</span>
+</button>
+</div>
+</div>
+</details>
+<!-- Day 2 - Collapsed -->
+<details class="flex flex-col bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+<summary class="flex cursor-pointer items-center justify-between gap-4 p-4 list-none">
+<div class="flex items-center gap-3">
+<span class="text-slate-900 dark:text-slate-100 text-base font-bold">Day 2 · Tokyo</span>
+</div>
+<span class="material-symbols-outlined text-slate-400 transition-transform">expand_more</span>
+</summary>
+<div class="p-4 pt-0 text-slate-500 dark:text-slate-400 text-sm">No items added yet.</div>
+</details>
+<!-- Day 3 - Collapsed -->
+<details class="flex flex-col bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+<summary class="flex cursor-pointer items-center justify-between gap-4 p-4 list-none">
+<div class="flex items-center gap-3">
+<span class="text-slate-900 dark:text-slate-100 text-base font-bold">Day 3 · Tokyo</span>
+</div>
+<span class="material-symbols-outlined text-slate-400 transition-transform">expand_more</span>
+</summary>
+<div class="p-4 pt-0 text-slate-500 dark:text-slate-400 text-sm">No items added yet.</div>
+</details>
+</div>
+<!-- Discover Section -->
+<div class="mt-6 flex flex-col">
+<div class="flex items-center justify-between px-4 mb-4">
+<h3 class="text-slate-900 dark:text-slate-100 text-lg font-bold font-display">Discover Other Places</h3>
+</div>
+<div class="flex overflow-x-auto no-scrollbar gap-4 px-4 pb-4">
+<!-- Suggestion Card 1 -->
+<div class="flex flex-col shrink-0 w-44 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+<div class="h-28 w-full bg-slate-200 dark:bg-slate-800 relative">
+<img alt="Shibuya Crossing Aerial View" class="h-full w-full object-cover" data-alt="Aerial view of the busy Shibuya Crossing in Tokyo" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCKVEMyoOyCa6zZ_BJBAzu7VP6Z8Z7QiGYmg2kk7i85Aj5n11OGJZkvwNJy38ApaV2ByFgmYqyHivbzjAhFGerqSJicmG0al79ZzsYzfCAZJCRld3Vdj_U7CGyRtxeQEPIat0wGKtNYB_JoWsTXmokyGBVPaw0O6rDF8zylPArQeiyEizmmsx5-rqxmjQrSRVQxhTZpQ8Ek4jGPNZQxWiXE3aQO6wlqB-RQqdBp87mhg3e73kORCK8f37_K8Nr4NYNQ2lVeikgYcqY"/>
+<button class="absolute top-2 right-2 flex h-8 w-8 items-center justify-center rounded-full bg-primary text-white shadow-lg">
+<span class="material-symbols-outlined text-[20px]">add</span>
+</button>
+</div>
+<div class="p-3">
+<p class="text-slate-900 dark:text-slate-100 text-sm font-bold line-clamp-1">Shibuya Crossing</p>
+<p class="text-slate-500 dark:text-slate-400 text-xs">Famous landmark</p>
+</div>
+</div>
+<!-- Suggestion Card 2 -->
+<div class="flex flex-col shrink-0 w-44 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+<div class="h-28 w-full bg-slate-200 dark:bg-slate-800 relative">
+<img alt="Senso-ji Temple Gate" class="h-full w-full object-cover" data-alt="Traditional red gate of Senso-ji Temple in Asakusa" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAfi2R_jCgE6rTEGmsuiOuHgSXb7JwNp7IywOjfu6XQX6MSrZn-405bhTO6VCYdaYgF4v792OL2SMIoRxft4O1I4zIHMEZdUk3-lN-9EQNLe-ue1Ze3IR4bKDEefdbH1_lM-CH-CGyclqBMmRwzjloJYsTTN45vPDz2O8bG_jiSszsKFv55GVj4I3CtygqsgNQmH4wj0BfuvsKzsJeV7q9EKxYo_8ZMeY9K3ef1mKp-S3uvtPuvIyH5TSd-AWziKYYwlaFABYUk6pA"/>
+<button class="absolute top-2 right-2 flex h-8 w-8 items-center justify-center rounded-full bg-primary text-white shadow-lg">
+<span class="material-symbols-outlined text-[20px]">add</span>
+</button>
+</div>
+<div class="p-3">
+<p class="text-slate-900 dark:text-slate-100 text-sm font-bold line-clamp-1">Senso-ji Temple</p>
+<p class="text-slate-500 dark:text-slate-400 text-xs">Historic temple site</p>
+</div>
+</div>
+<!-- Suggestion Card 3 -->
+<div class="flex flex-col shrink-0 w-44 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+<div class="h-28 w-full bg-slate-200 dark:bg-slate-800 relative">
+<img alt="Tokyo Tower at night" class="h-full w-full object-cover" data-alt="Illuminated Tokyo Tower against the night city skyline" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDSPlFG_vB_ID8CfPMJxoyKVZzrML23AAwVBAia9YqlTgp1mtzaIKTDYSOTK194spiQvoonpE8an0rIdFF3OREu-wqDsWI3sGkHgHNiT6kQEKdowU2COV5ZV5mw5wlmbNiG45I0D-9rkv7aWgATvh8tXJ1FKh9IunKEN5Hvbe2oUN4QCZFNmyywYcQZCyw6lNf25vhoK3APLYtD2a3_wZkpnF3BgjT0gAv1GdUSnQC05wpZc8OrFSl-JDuX2v7oDKPjRSdwWVRzKv4"/>
+<button class="absolute top-2 right-2 flex h-8 w-8 items-center justify-center rounded-full bg-primary text-white shadow-lg">
+<span class="material-symbols-outlined text-[20px]">add</span>
+</button>
+</div>
+<div class="p-3">
+<p class="text-slate-900 dark:text-slate-100 text-sm font-bold line-clamp-1">Tokyo Tower</p>
+<p class="text-slate-500 dark:text-slate-400 text-xs">Observatory &amp; landmark</p>
+</div>
+</div>
+</div>
+</div>
+<!-- Bottom CTA -->
+<div class="fixed bottom-0 left-0 right-0 p-4 bg-background-light/80 dark:bg-background-dark/80 backdrop-blur-lg">
+<button class="w-full h-14 bg-accent-mint hover:bg-emerald-500 transition-colors rounded-xl flex items-center justify-center gap-2 text-white font-bold text-lg shadow-xl shadow-accent-mint/20">
+<span>Let's Go</span>
+<span class="material-symbols-outlined">arrow_forward</span>
+</button>
+</div>
+</div>
+</body></html>

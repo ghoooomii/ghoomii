@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>PathWay - Location Reached</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Sora:wght@700&amp;family=DM+Mono&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#3d6eff",
+                        "accent-coral": "#FF6B3D",
+                        "background-light": "#f5f6f8",
+                        "background-dark": "#0f1423",
+                        "neutral-gray": "#F7F8FA",
+                        "border-gray": "#E5E7EB"
+                    },
+                    fontFamily: {
+                        "display": ["Plus Jakarta Sans", "sans-serif"],
+                        "sora": ["Sora", "sans-serif"],
+                        "mono-dm": ["DM Mono", "monospace"]
+                    },
+                    borderRadius: {
+                        "DEFAULT": "0.5rem",
+                        "lg": "1rem",
+                        "xl": "1.5rem",
+                        "full": "9999px"
+                    },
+                },
+            },
+        }
+    </script>
+<style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+        .font-sora { font-family: 'Sora', sans-serif; }
+        .font-mono-dm { font-family: 'DM Mono', monospace; }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background-light dark:bg-background-dark text-slate-900 dark:text-slate-100 min-h-screen flex flex-col">
+<!-- Top Navigation -->
+<nav class="flex items-center justify-center p-6 bg-background-light dark:bg-background-dark">
+<h1 class="font-sora text-[20px] font-[700] text-accent-coral">You've Arrived!</h1>
+</nav>
+<main class="flex-1 px-6 pb-32">
+<!-- Hero Section -->
+<div class="py-8 text-center">
+<div class="mb-4 inline-flex items-center justify-center w-20 h-20 rounded-full bg-primary/10 text-primary">
+<span class="material-symbols-outlined text-4xl">location_on</span>
+</div>
+<h2 class="font-sora text-[26px] font-[700] leading-tight mb-2">Golden Gate Overlook</h2>
+<div class="flex items-center justify-center gap-2 text-slate-500 dark:text-slate-400">
+<span class="material-symbols-outlined text-[18px]">schedule</span>
+<span class="font-mono-dm text-[14px]">Took 23 min</span>
+</div>
+</div>
+<!-- Add Memory Section -->
+<section class="mt-4">
+<h3 class="text-lg font-bold mb-3 font-display">Add a Memory</h3>
+<div class="w-full">
+<textarea class="w-full h-[100px] p-4 bg-neutral-gray dark:bg-slate-800 border-none rounded-[14px] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:ring-2 focus:ring-primary/50 resize-none font-display" placeholder="Write about this place..."></textarea>
+</div>
+</section>
+<!-- Image Upload Strip -->
+<section class="mt-6">
+<div class="flex gap-4">
+<button class="w-[80px] h-[80px] border-2 border-dashed border-border-gray dark:border-slate-700 rounded-[12px] flex items-center justify-center text-slate-400 hover:border-primary hover:text-primary transition-colors">
+<span class="material-symbols-outlined">add</span>
+</button>
+<button class="w-[80px] h-[80px] border-2 border-dashed border-border-gray dark:border-slate-700 rounded-[12px] flex items-center justify-center text-slate-400 hover:border-primary hover:text-primary transition-colors">
+<span class="material-symbols-outlined">add</span>
+</button>
+<button class="w-[80px] h-[80px] border-2 border-dashed border-border-gray dark:border-slate-700 rounded-[12px] flex items-center justify-center text-slate-400 hover:border-primary hover:text-primary transition-colors">
+<span class="material-symbols-outlined">add</span>
+</button>
+</div>
+</section>
+<!-- Map Preview Card -->
+<div class="mt-8 rounded-xl overflow-hidden relative h-40 bg-slate-200 dark:bg-slate-800">
+<img alt="Location map" class="w-full h-full object-cover opacity-80" data-alt="Map view of San Francisco area" data-location="San Francisco" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAdHMWEa4lh7XNCr_fy48k4iS4mutzJFzVHmjYJO7S-dv1iID0ITZRkyvQHYijV3O3ppkVWSSKKhRpd-VWWtYev1gfJy75CPLRy6dON1spCIMpMVEuY8kyTkIH47X63ggGAy90lnmcrsAgWiznycfHSwGkj5hWnOGCWZw2P6p0ukRLnsWjizCY7OJ9nJ2ch_XMRlz29j3m7ruhqzn7OqguPhpmdUJsEL7ywjjRWn4-tVaoEmN6yOypdc3ubdRaYCLf83iEeE4rYsPk"/>
+<div class="absolute inset-0 flex items-center justify-center">
+<div class="bg-white/90 dark:bg-slate-900/90 px-4 py-2 rounded-full shadow-lg flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-sm">near_me</span>
+<span class="text-xs font-bold font-display">Route Saved</span>
+</div>
+</div>
+</div>
+</main>
+<!-- Bottom Fixed Bar -->
+<div class="fixed bottom-0 left-0 right-0 p-6 bg-background-light/80 dark:bg-background-dark/80 backdrop-blur-md border-t border-slate-200 dark:border-slate-800">
+<button class="w-full bg-primary hover:bg-primary/90 text-white font-bold py-4 px-6 rounded-xl flex items-center justify-center gap-2 transition-all active:scale-[0.98]">
+<span>Continue</span>
+<span class="material-symbols-outlined">arrow_right_alt</span>
+</button>
+</div>
+</body></html>

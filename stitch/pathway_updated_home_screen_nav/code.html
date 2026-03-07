@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Sora:wght@700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#3d6eff",
+                        "accent-coral": "#FF6B3D",
+                        "background-light": "#f5f6f8",
+                        "background-dark": "#0f1423",
+                    },
+                    fontFamily: {
+                        "display": ["Plus Jakarta Sans"],
+                        "logo": ["Sora"]
+                    },
+                    borderRadius: {
+                        "DEFAULT": "0.5rem",
+                        "lg": "1rem",
+                        "xl": "1.5rem",
+                        "full": "9999px"
+                    },
+                },
+            },
+        }
+    </script>
+<style>
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+</head>
+<body class="bg-background-light dark:bg-background-dark font-display text-slate-900 dark:text-slate-100 min-h-screen pb-24">
+<!-- Top Bar -->
+<header class="flex items-center justify-between px-6 py-4 bg-background-light dark:bg-background-dark sticky top-0 z-50">
+<h1 class="font-logo text-[20px] text-primary">PathWay</h1>
+<div class="size-10 rounded-full bg-primary/10 border-2 border-primary/20 overflow-hidden">
+<img alt="User Avatar" class="w-full h-full object-cover" data-alt="Professional male portrait avatar circle" src="https://lh3.googleusercontent.com/aida-public/AB6AXuApmaR-vX77S1UMG8B6dOQAAmOU8a_5HF1toIZlVzVBLZB4XcVGTe9ix40P_VKh-jlZrUqB-vmcHx5rgAFiRRDB8WS7yX7xIb70BCCvsW4I8TEBwwqyaBUDu-6Ll8nNQRam9asPT5rlw3_agQSnQzngxZRjEk6qX6qSXsEjxOdJULVZW3WAkagg2ma-yLCj3WUS4dUXZJo7rdeAkWo2969SzOr1XV-yTqpuSAoE4NGAGxiLksjJ58V0QGP5EnqzDI_vrPDHnGzcP0A"/>
+</div>
+</header>
+<!-- Search Section -->
+<section class="px-6 py-4">
+<div class="relative flex items-center gap-2 bg-white dark:bg-slate-800 p-2 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700">
+<span class="material-symbols-outlined text-slate-400 ml-2">search</span>
+<input class="w-full bg-transparent border-none focus:ring-0 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 py-2" placeholder="Where to?" type="text"/>
+<button class="bg-accent-coral hover:bg-accent-coral/90 text-white font-bold px-6 py-2 rounded-full transition-colors shrink-0">
+                Go →
+            </button>
+</div>
+</section>
+<!-- Continue Trips Section -->
+<section class="mt-4">
+<div class="flex items-center justify-between px-6 mb-4">
+<h2 class="text-lg font-bold tracking-tight">Continue Trips</h2>
+<button class="text-primary text-sm font-semibold">See all</button>
+</div>
+<div class="flex gap-4 overflow-x-auto px-6 no-scrollbar">
+<!-- Trip Card 1 -->
+<div class="min-w-[280px] bg-white dark:bg-slate-800 rounded-xl p-4 shadow-sm border border-slate-100 dark:border-slate-700">
+<div class="flex gap-3 items-center mb-4">
+<div class="size-12 rounded-lg bg-primary/10 flex items-center justify-center">
+<span class="material-symbols-outlined text-primary">flight_takeoff</span>
+</div>
+<div>
+<h3 class="font-bold text-sm">Paris Getaway</h3>
+<p class="text-xs text-slate-500">4 days remaining</p>
+</div>
+</div>
+<div class="space-y-2">
+<div class="flex justify-between text-xs font-medium">
+<span>Planning Progress</span>
+<span class="text-primary">65%</span>
+</div>
+<div class="w-full bg-slate-100 dark:bg-slate-700 h-2 rounded-full overflow-hidden">
+<div class="bg-primary h-full rounded-full" style="width: 65%"></div>
+</div>
+</div>
+</div>
+<!-- Trip Card 2 -->
+<div class="min-w-[280px] bg-white dark:bg-slate-800 rounded-xl p-4 shadow-sm border border-slate-100 dark:border-slate-700">
+<div class="flex gap-3 items-center mb-4">
+<div class="size-12 rounded-lg bg-accent-coral/10 flex items-center justify-center">
+<span class="material-symbols-outlined text-accent-coral">landscape</span>
+</div>
+<div>
+<h3 class="font-bold text-sm text-slate-900 dark:text-slate-100">Swiss Alps Expedition</h3>
+<p class="text-xs text-slate-500">12 days remaining</p>
+</div>
+</div>
+<div class="space-y-2">
+<div class="flex justify-between text-xs font-medium">
+<span>Planning Progress</span>
+<span class="text-primary">30%</span>
+</div>
+<div class="w-full bg-slate-100 dark:bg-slate-700 h-2 rounded-full overflow-hidden">
+<div class="bg-primary h-full rounded-full" style="width: 30%"></div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Recommended Section -->
+<section class="mt-8">
+<div class="flex items-center justify-between px-6 mb-4">
+<h2 class="text-lg font-bold tracking-tight">Recommended</h2>
+<button class="text-primary text-sm font-semibold">View map</button>
+</div>
+<div class="flex gap-4 overflow-x-auto px-6 no-scrollbar">
+<!-- Recommendation 1 -->
+<div class="min-w-[200px] group cursor-pointer">
+<div class="relative h-60 w-full rounded-xl overflow-hidden mb-2">
+<img alt="Tropical Island" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" data-alt="Beautiful tropical island beach with turquoise water" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCEU9-CoxF1pd_gLVsgxP-VwhGH9_WT0HiMI6GM0yNUz_y33htKSjWVmxjGJsWrj57spaNfCxd5wH7XOtZbyaZuhLug9_pufG5VK_dklgW4Jjx2aDmVko7ebr6oKhXdj5KIwfSW6DnrmLH-NdWtKc9m0tYb9xOBvLDxqHTHgtpwkbW-HUbb63sg8qQ4y9xYGk0XYKyfJLhaXjmPhWmQWoVwbpdycvirqD3_6iy1dA6SvP6pLJenE-oGa7F5SFbH4QCtNgdpw5xCTuI"/>
+<div class="absolute top-3 right-3 bg-white/90 dark:bg-slate-900/90 backdrop-blur px-2 py-1 rounded-lg flex items-center gap-1">
+<span class="material-symbols-outlined text-[16px] text-amber-400 fill-1">star</span>
+<span class="text-xs font-bold">4.9</span>
+</div>
+</div>
+<h3 class="font-bold text-sm">Bali, Indonesia</h3>
+<p class="text-xs text-slate-500">Adventure • Nature</p>
+</div>
+<!-- Recommendation 2 -->
+<div class="min-w-[200px] group cursor-pointer">
+<div class="relative h-60 w-full rounded-xl overflow-hidden mb-2">
+<img alt="Italian Coast" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" data-alt="Colorful houses on the Amalfi Coast cliffs" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBDUHihdi2Tqf7Jsa620nQA3OyH9uU0Y9vMPAQXJqzO3iIpNIiLrkzcS2K4ft3Q-skeNgJxneTSHQHRC1UV_PWHw70t_T7guw0TGn0MWdOE3iiUSnAUx2mhFB6QZESVtcLA6FNIzgTkkzKNZnooXKDcUEG-yflRJjEhHGu793u6viwTb3pSANYd419ABgOnCIl0PxuKtvBYgeSucmrmelZC8u9jcqlYTTEL3srK17wrrAOtfT_NPVtqBAULB_lRnP6BRVfxvI3mKHs"/>
+<div class="absolute top-3 right-3 bg-white/90 dark:bg-slate-900/90 backdrop-blur px-2 py-1 rounded-lg flex items-center gap-1">
+<span class="material-symbols-outlined text-[16px] text-amber-400 fill-1">star</span>
+<span class="text-xs font-bold">4.8</span>
+</div>
+</div>
+<h3 class="font-bold text-sm">Positano, Italy</h3>
+<p class="text-xs text-slate-500">Culture • Coastal</p>
+</div>
+<!-- Recommendation 3 -->
+<div class="min-w-[200px] group cursor-pointer">
+<div class="relative h-60 w-full rounded-xl overflow-hidden mb-2">
+<img alt="Kyoto Temple" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" data-alt="Traditional Japanese temple with autumn leaves" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDeUqbC9KePXEuL3vkENKleP2QuJ5ey5smZF0qGs7vqz-NrVmKl00Qr8vAW8ecjVgLkcZX2hRfsAMsvWmaiz9w67hJX7TmCcf51IH9ZLVr42mCNiLaGok91hwUm3E7V_wQzrhUlVMf-mevaMc3GbH4o8ikWOd7B5akVYwdvz5HNNavCy56JeWSt6yxpGpjDVP6LjR4tM52TinVabenH7mcPHCyQOHNq4qQkfKNrtvCMgJ-LSLwvPk_pDuugFHHTIfAfGrTu_lrX9pc"/>
+<div class="absolute top-3 right-3 bg-white/90 dark:bg-slate-900/90 backdrop-blur px-2 py-1 rounded-lg flex items-center gap-1">
+<span class="material-symbols-outlined text-[16px] text-amber-400 fill-1">star</span>
+<span class="text-xs font-bold">4.9</span>
+</div>
+</div>
+<h3 class="font-bold text-sm">Kyoto, Japan</h3>
+<p class="text-xs text-slate-500">History • Zen</p>
+</div>
+</div>
+</section>
+<!-- Recents Section -->
+<section class="mt-8 px-6">
+<h2 class="text-lg font-bold tracking-tight mb-4">Recents</h2>
+<div class="space-y-3">
+<div class="flex items-center gap-4 bg-white dark:bg-slate-800 p-3 rounded-xl border border-slate-100 dark:border-slate-700">
+<div class="size-14 rounded-lg overflow-hidden shrink-0">
+<img alt="London" class="w-full h-full object-cover" data-alt="Big Ben and Westminster Bridge in London" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAuw3Sh2E1P0u5C1TDTwVxyffFtFUXhxZ6CBjHjW6fHj005YrkXuRQW7cHaqIr8N_iI2_QlUrHmvr6yOdW1LAuQyhmdlKxr5zt_jRk-q5aYqbebLRXtEoJJadLVbVbWCbc94adsgy0GN8oRomLXh4yVK74vRsp0eut7rGM4JQNGKRxAUot9pibK9NXq-0oVXrEJRh4jbGG4ZvSQntyfN1T6DaCB0TrZYOYEMzB_EJAFZFXcbiwvlIsNa9BQBHHGCE3fiqJ6F0TAYUI"/>
+</div>
+<div class="flex-1">
+<h4 class="font-bold text-sm">London, UK</h4>
+<p class="text-xs text-slate-500">Searched 2 hours ago</p>
+</div>
+<span class="material-symbols-outlined text-slate-400">chevron_right</span>
+</div>
+<div class="flex items-center gap-4 bg-white dark:bg-slate-800 p-3 rounded-xl border border-slate-100 dark:border-slate-700">
+<div class="size-14 rounded-lg overflow-hidden shrink-0">
+<img alt="Amsterdam" class="w-full h-full object-cover" data-alt="Canals of Amsterdam with historic buildings" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCaffx6JvHPdtzJ8ep7Qe5atQW_K3nZJC4-6EZSFwpXsWq2mMX8rsk3jAncIEq1q4seYgDPijt_s3gXKhNIbu6oQYGTZbqnXXOMvSmcR9j5TKeD-BzGoWvC5a11YcDK1QxqXWHH6qbOdkehV59vONEd6Po9HUOWReXlNdK0qmKVpvsdcOKMROYjhmadP9s61AmTwaG4HPeu3erSeIxDDlxIH0IFYl9pq3KVhFuDI0eBWShPFDLONP47p7dYKuNSwZr7LkOmpD3cimk"/>
+</div>
+<div class="flex-1">
+<h4 class="font-bold text-sm">Amsterdam, NL</h4>
+<p class="text-xs text-slate-500">Searched yesterday</p>
+</div>
+<span class="material-symbols-outlined text-slate-400">chevron_right</span>
+</div>
+</div>
+</section>
+<!-- Bottom Navigation -->
+<nav class="fixed bottom-0 left-0 right-0 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 px-6 pb-6 pt-3 z-50">
+<div class="flex items-center justify-between max-w-md mx-auto">
+<a class="flex flex-col items-center gap-1 text-primary" href="#">
+<span class="material-symbols-outlined fill-1">home</span>
+<span class="text-[10px] font-bold">Home</span>
+</a>
+<a class="flex flex-col items-center gap-1 text-slate-400" href="#">
+<span class="material-symbols-outlined">auto_stories</span>
+<span class="text-[10px] font-medium">Memories</span>
+</a>
+<a class="flex flex-col items-center gap-1 text-slate-400" href="#">
+<span class="material-symbols-outlined">explore</span>
+<span class="text-[10px] font-medium">Discover</span>
+</a>
+<a class="flex flex-col items-center gap-1 text-slate-400" href="#">
+<span class="material-symbols-outlined">person</span>
+<span class="text-[10px] font-medium">Profile</span>
+</a>
+</div>
+</nav>
+</body></html>

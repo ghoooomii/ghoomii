@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#3d6eff",
+                        "background-light": "#f5f6f8",
+                        "background-dark": "#0f1423",
+                    },
+                    fontFamily: {
+                        "display": ["Plus Jakarta Sans", "sans-serif"]
+                    },
+                    borderRadius: {"DEFAULT": "0.5rem", "lg": "1rem", "xl": "1.5rem", "full": "9999px"},
+                },
+            },
+        }
+    </script>
+<style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+        /* Custom scrollbar for horizontal images */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background-light dark:bg-background-dark text-slate-900 dark:text-slate-100 min-h-screen">
+<!-- TopAppBar -->
+<header class="sticky top-0 z-50 bg-background-light/80 dark:bg-background-dark/80 backdrop-blur-md border-b border-primary/10">
+<div class="flex items-center p-4 justify-between max-w-2xl mx-auto">
+<button class="text-slate-900 dark:text-slate-100 hover:bg-primary/10 p-2 rounded-full transition-colors">
+<span class="material-symbols-outlined">arrow_back</span>
+</button>
+<h1 class="text-lg font-semibold leading-tight tracking-tight flex-1 text-center pr-10">Plan Your Trip</h1>
+</div>
+</header>
+<main class="max-w-2xl mx-auto pb-24">
+<!-- Header Section -->
+<section class="px-4 pt-6 pb-4">
+<h2 class="text-2xl font-bold leading-tight tracking-tight mb-1">Amalfi Coast, Italy</h2>
+<p class="text-slate-600 dark:text-slate-400 text-base">Let's build your journey</p>
+</section>
+<!-- Image Gallery Horizontal Scroll -->
+<section class="mb-6">
+<div class="flex gap-4 overflow-x-auto px-4 no-scrollbar">
+<div class="flex-none w-48 h-32 rounded-xl overflow-hidden shadow-sm">
+<img class="w-full h-full object-cover" data-alt="Beautiful coastline of Amalfi with blue water" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAyxBlnI7lubEfhwITftUfqAzfIfucjotv5z_bdf5hfZUARLAfZoUCm2iwt2eGI6xLJQbua02cLa8R7MZwWtkt25foyuOTtpfURLMzztviD1eib4wgMctvjopSUH040aZscNfVhQ55fElwsshObBDsLe-IuPt2v9n3GdR2IwcUR0tN_ipWNqtYbEV3BP1eU4tRlnv7UJix8ZENhla1o2ZuIulQoPpMmurw_efbFQcO6AGkuZCxtZh8nRVN6hMQxxzrOAK_2BSHuWoM"/>
+</div>
+<div class="flex-none w-48 h-32 rounded-xl overflow-hidden shadow-sm">
+<img class="w-full h-full object-cover" data-alt="Colorful houses on a cliffside" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAO8Um4MR66bpGyZUkqatH6Yx4lABGhklD1LLwF2Yc30d1NgIclkxGVwgPdrHRJCLiyj096zhBrm6bH1qdkWnXL9mrQZwUXo9Jlu67lt0hSf_OKYT_gHR3WKCFR0029D2fINW9hl8hFLlciEEy4SSgr6qmXZ5LpAgF7eC4l4M9CCXuw6TR2hfY3Rv67YULPeauqeIhOvINCH5phr-Hjnal1hHti_BqWD3L5FAr3dPdfcko8w71vT0XcUoCou7mTLet-QF7TXjSTKdg"/>
+</div>
+<div class="flex-none w-48 h-32 rounded-xl overflow-hidden shadow-sm">
+<img class="w-full h-full object-cover" data-alt="Italian town square with people" src="https://lh3.googleusercontent.com/aida-public/AB6AXuD5m9BzOjsSxhzqJsTW-xXnYh_I3bGywzOSGdCA5atT-_fVMJ6p6xsYcUfNuKj6qj-e5Xb1KERqduWYl9t-PK9vcEorGGYEqFt6zknLrY_5eIj2tVAa9UPXJRpFKUkdbDJByMit-SCobNMNwjGJtfSwYWW8YQA15BtiyhntplL_tKWMyvMjUn8gyKhLTkuLyMVbXV1E_JSz2QwRdwnAf3PpoyU0UHBsWGPusaYpdqM50u96GibHlQyY9RfnbHr9nGhYeZqTuPail60"/>
+</div>
+</div>
+</section>
+<!-- Form Section -->
+<section class="px-4 space-y-6">
+<!-- Number of Days Stepper -->
+<div class="flex items-center justify-between p-4 bg-white dark:bg-slate-800/50 rounded-xl border border-primary/5 shadow-sm">
+<div class="flex items-center gap-4">
+<div class="flex items-center justify-center rounded-lg bg-primary/10 text-primary size-10">
+<span class="material-symbols-outlined">calendar_today</span>
+</div>
+<div>
+<p class="text-base font-medium">Number of Days</p>
+<p class="text-xs text-slate-500">Duration of stay</p>
+</div>
+</div>
+<div class="flex items-center gap-3">
+<button class="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-primary hover:bg-primary/20 transition-colors">
+<span class="material-symbols-outlined text-sm">remove</span>
+</button>
+<span class="text-lg font-bold w-6 text-center">5</span>
+<button class="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-primary hover:bg-primary/20 transition-colors">
+<span class="material-symbols-outlined text-sm">add</span>
+</button>
+</div>
+</div>
+<!-- Location Inputs -->
+<div class="space-y-4">
+<div class="flex flex-col gap-2">
+<label class="text-sm font-semibold text-slate-700 dark:text-slate-300 ml-1">Start Location</label>
+<div class="relative group">
+<span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-primary group-focus-within:text-primary transition-colors">my_location</span>
+<input class="w-full h-14 pl-12 pr-4 bg-white dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent transition-all outline-none" placeholder="Where does your trip start?" type="text" value="Naples International Airport"/>
+</div>
+</div>
+<div class="flex flex-col gap-2">
+<label class="text-sm font-semibold text-slate-700 dark:text-slate-300 ml-1">End Location</label>
+<div class="relative group">
+<span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-primary group-focus-within:text-primary transition-colors">location_on</span>
+<input class="w-full h-14 pl-12 pr-4 bg-white dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent transition-all outline-none" placeholder="Where will you finish?" type="text" value="Positano Center"/>
+</div>
+</div>
+</div>
+<!-- Map Preview -->
+<div class="mt-8">
+<label class="text-sm font-semibold text-slate-700 dark:text-slate-300 ml-1 block mb-2">Route Overview</label>
+<div class="h-[160px] w-full rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 relative shadow-inner">
+<img class="w-full h-full object-cover" data-alt="Map view showing the Amalfi coastline" data-location="Amalfi Coast" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDEePZkkIr-Mj9_dDlgb6VfVqKcbl7wc42dZE4lkLBRaeGmfHSBR9h1-FpiXmKELIsXtnFjxU850Zy6J9e-mACNl7ED2MwwzYfMtQTKjLBdgJu0DypTA-VKKGGkZesPDWLmZj8nnmeJD2IzU3X_WTIuH-eOfIUr9TFRzcBvJuWXz35JzUis96HFLi6Eh2Qm4EyyH3n2xs6xH9nb3muXDpBitOjEaVuajYJ0NPZ_22bD3zJPLLgcZnDcNdXPdkE8Gft2ex5mVocyB9I"/>
+<!-- Overlay to simulate a map interface -->
+<div class="absolute inset-0 bg-primary/5 pointer-events-none"></div>
+<div class="absolute bottom-2 right-2 flex flex-col gap-2">
+<button class="bg-white dark:bg-slate-800 p-1.5 rounded-lg shadow-md">
+<span class="material-symbols-outlined text-sm">zoom_in</span>
+</button>
+<button class="bg-white dark:bg-slate-800 p-1.5 rounded-lg shadow-md">
+<span class="material-symbols-outlined text-sm">zoom_out</span>
+</button>
+</div>
+</div>
+</div>
+</section>
+<!-- Bottom CTA -->
+<div class="fixed bottom-0 left-0 right-0 p-4 bg-white/80 dark:bg-background-dark/80 backdrop-blur-md border-t border-primary/10">
+<div class="max-w-2xl mx-auto">
+<button class="w-full bg-primary hover:bg-primary/90 text-white font-bold py-4 px-6 rounded-xl shadow-lg shadow-primary/30 flex items-center justify-center gap-2 transition-all active:scale-[0.98]">
+<span>Plan</span>
+<span class="material-symbols-outlined">arrow_forward</span>
+</button>
+</div>
+</div>
+</main>
+</body></html>

@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Sora:wght@400;700&amp;family=DM+Sans:wght@400;500&amp;family=DM+Mono:wght@400;500&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#3d6eff",
+                        "coral": "#FF6B3D",
+                        "mint": "#1AC98E",
+                        "background-light": "#f5f6f8",
+                        "background-dark": "#0f1423",
+                    },
+                    fontFamily: {
+                        "display": ["Plus Jakarta Sans", "sans-serif"],
+                        "sora": ["Sora", "sans-serif"],
+                        "dmsans": ["DM Sans", "sans-serif"],
+                        "dmmono": ["DM Mono", "monospace"],
+                    },
+                    borderRadius: {"DEFAULT": "0.5rem", "lg": "1rem", "xl": "1.5rem", "full": "9999px"},
+                },
+            },
+        }
+    </script>
+<style>
+        .trip-bg {
+            background: linear-gradient(160deg, #EFF6FF 0%, #F0FDF4 100%);
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+<style>
+        @keyframes trophy-pop {
+            0% { transform: scale(0); opacity: 0; }
+            70% { transform: scale(1.15); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        @keyframes glow-rotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        .animate-trophy-pop {
+            animation: trophy-pop 0.8s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+        .animate-glow-rotate {
+            animation: glow-rotate 8s linear infinite;
+        }
+    </style></head>
+<body class="font-dmsans text-slate-900 dark:text-slate-100 min-h-screen">
+<div class="relative flex min-h-screen w-full flex-col trip-bg group/design-root overflow-x-hidden pb-24">
+<!-- Header Section -->
+<div class="flex flex-col items-center pt-12 pb-8 px-6">
+<div class="mb-6 flex items-center justify-center w-24 h-24 bg-white rounded-full shadow-lg border border-coral/20">
+<span class="material-symbols-outlined text-[64px] text-coral" style="font-variation-settings: 'FILL' 1">trophy</span>
+</div>
+<h1 class="font-sora text-[32px] font-bold leading-tight text-slate-900 text-center mb-2 mt-2">Trip Complete!</h1>
+<h2 class="font-sora text-lg font-normal text-slate-500 text-center">Kyoto &amp; Osaka Adventure</h2>
+</div>
+<!-- Map Section -->
+<div class="px-4 mb-8">
+<div class="relative w-full h-[240px] bg-slate-200 rounded-xl overflow-hidden shadow-inner border border-white/50" data-alt="Map showing colorful travel routes across city" data-location="Kyoto, Japan" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuBHLRoctUHaKtTD21LQZVBah4ylU9Mawieynr3LlQUGxp1nJoZKIrCbffRSGXTVDznFbW0cYdJHsLHq9CdNN3pceujERZSIM0JuJiGzsrUdJBVfzOzbOBvXXZcAPOIK_vztUUz5HfsXQnSomVUzbFhGjauE0bw0Ha4XL_kUPaLvhNj4dgjllJORcrwrB-yi7lsuEjDeSxPPxY38hqc6rFprpA-zTWiqgBtVwmIYXJPoNKP_CSO5OL5X9g3gvTSTOlU2bHxnuoz3glo'); background-size: cover; background-position: center;">
+<!-- Simulated Path Overlay -->
+<div class="absolute inset-0 flex items-center justify-center opacity-40 pointer-events-none">
+<svg class="w-full h-full" viewbox="0 0 400 240">
+<path d="M50 120 Q 150 50 200 120 T 350 120" fill="transparent" stroke="#3d6eff" stroke-width="4"></path>
+<path d="M60 140 Q 160 190 220 130 T 340 100" fill="transparent" stroke="#FF6B3D" stroke-width="4"></path>
+<path d="M40 100 Q 140 30 210 110 T 360 150" fill="transparent" stroke="#1AC98E" stroke-width="4"></path>
+</svg>
+</div>
+</div>
+</div>
+<!-- Stats Grid -->
+<div class="grid grid-cols-2 gap-4 px-4 mb-8">
+<div class="flex flex-col gap-2 rounded-xl p-5 bg-white border border-slate-100 shadow-sm">
+<p class="text-slate-500 text-sm font-medium leading-normal">Days Explored</p>
+<p class="font-dmmono text-slate-900 text-3xl font-bold leading-tight">07</p>
+</div>
+<div class="flex flex-col gap-2 rounded-xl p-5 bg-white border border-slate-100 shadow-sm">
+<p class="text-slate-500 text-sm font-medium leading-normal">Total Places</p>
+<p class="font-dmmono text-slate-900 text-3xl font-bold leading-tight">24</p>
+</div>
+<div class="flex flex-col gap-2 rounded-xl p-5 bg-white border border-slate-100 shadow-sm">
+<p class="text-slate-500 text-sm font-medium leading-normal">Total Distance</p>
+<p class="font-dmmono text-slate-900 text-3xl font-bold leading-tight">142<span class="text-lg font-medium">km</span></p>
+</div>
+<div class="flex flex-col gap-2 rounded-xl p-5 bg-white border border-slate-100 shadow-sm">
+<p class="text-slate-500 text-sm font-medium leading-normal">Memories Added</p>
+<p class="font-dmmono text-slate-900 text-3xl font-bold leading-tight">48</p>
+</div>
+</div>
+<!-- Memory Mosaic -->
+<div class="px-4 mb-12">
+<h3 class="font-sora text-xl font-bold mb-6 px-1">Memory Highlights</h3>
+<div class="grid grid-cols-2 gap-6">
+<div class="aspect-[4/5] rounded-lg bg-gradient-to-br from-primary/20 to-primary/40 shadow-md rotate-[-2deg] border-4 border-white flex items-end p-3">
+<span class="text-xs font-medium text-slate-700 bg-white/80 backdrop-blur-sm px-2 py-1 rounded">Arashiyama Bamboo</span>
+</div>
+<div class="aspect-[4/5] rounded-lg bg-gradient-to-br from-coral/20 to-coral/40 shadow-md rotate-[2deg] border-4 border-white flex items-end p-3 mt-4">
+<span class="text-xs font-medium text-slate-700 bg-white/80 backdrop-blur-sm px-2 py-1 rounded">Fushimi Inari Gates</span>
+</div>
+<div class="aspect-[4/5] rounded-lg bg-gradient-to-br from-mint/20 to-mint/40 shadow-md rotate-[-2deg] border-4 border-white flex items-end p-3">
+<span class="text-xs font-medium text-slate-700 bg-white/80 backdrop-blur-sm px-2 py-1 rounded">Dotonbori Night</span>
+</div>
+<div class="aspect-[4/5] rounded-lg bg-gradient-to-br from-slate-200 to-slate-300 shadow-md rotate-[2deg] border-4 border-white flex items-end p-3 mt-4">
+<span class="text-xs font-medium text-slate-700 bg-white/80 backdrop-blur-sm px-2 py-1 rounded">Nara Park Deer</span>
+</div>
+</div>
+</div>
+<!-- Bottom Navigation Bar -->
+<div class="fixed bottom-0 left-0 right-0 p-6 bg-white/80 backdrop-blur-md border-t border-slate-200/50">
+<button class="w-full flex items-center justify-center gap-2 h-14 bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold rounded-xl transition-colors">
+<span class="material-symbols-outlined">home</span>
+                Back to Home
+            </button>
+</div>
+</div>
+</body></html>

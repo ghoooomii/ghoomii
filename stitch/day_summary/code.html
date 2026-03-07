@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=DM+Sans:wght@400;500;700&amp;family=DM+Mono:wght@700&amp;family=Sora:wght@700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#3d6eff",
+                        "background-light": "#f5f6f8",
+                        "background-dark": "#0f1423",
+                        "mint-green": "#1AC98E",
+                        "coral-accent": "#FF6B3D",
+                        "metric-bg": "#F7F8FA"
+                    },
+                    fontFamily: {
+                        "display": ["Plus Jakarta Sans"],
+                        "sora": ["Sora"],
+                        "dmsans": ["DM Sans"],
+                        "dmmono": ["DM Mono"]
+                    },
+                    borderRadius: {"DEFAULT": "0.5rem", "lg": "1rem", "xl": "1.5rem", "full": "9999px"},
+                },
+            },
+        }
+    </script>
+<style>
+        .dashed-route {
+            stroke-dasharray: 8, 8;
+        }
+        /* Subtle confetti simplified for CSS inline style requirements */
+        .confetti-piece {
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            background: #1AC98E;
+            top: -10px;
+            opacity: 0.7;
+            border-radius: 2px;
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background-light dark:bg-background-dark font-display text-slate-900 dark:text-slate-100 min-h-screen flex flex-col">
+<div class="relative w-full max-w-md mx-auto flex flex-col h-screen bg-white dark:bg-slate-900 overflow-hidden shadow-xl">
+<header class="pt-10 pb-6 px-4 relative overflow-hidden">
+<!-- Simplified Confetti Effect -->
+<div class="absolute inset-0 pointer-events-none opacity-20">
+<div class="confetti-piece" style="left: 10%; transform: rotate(45deg);"></div>
+<div class="confetti-piece" style="left: 30%; background: #3d6eff; transform: rotate(10deg);"></div>
+<div class="confetti-piece" style="left: 50%; background: #FF6B3D; transform: rotate(30deg);"></div>
+<div class="confetti-piece" style="left: 70%; background: #1AC98E; transform: rotate(-20deg);"></div>
+<div class="confetti-piece" style="left: 90%; background: #3d6eff; transform: rotate(15deg);"></div>
+</div>
+<h1 class="font-sora text-[26px] text-mint-green text-center leading-tight">Day Complete! 🎉</h1>
+</header>
+<main class="flex-1 overflow-y-auto pb-24">
+<div class="px-4 mb-6">
+<div class="relative w-full h-[200px] rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+<div class="absolute inset-0 bg-cover bg-center opacity-40" data-alt="Abstract minimalist city map layout" data-location="Tokyo, Japan" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuBEh_GGivrF22NY025p2p7KgOdwTo8se-hEswjX5SsiwjgNhh5w27XW8dxokoBf0lQOmVS-QvT96qP7UxQnLVID0jeN8k6EvKzQu_bc8cVpg6ED2k8CfjIagt-HCdHuz34-uIvOHi2GYAhqspALwrgswH-3m6GK38l0sjC0sSp1JthVfFc7TfkoZdF64srcEEH3KYEouiHTmQjUufE_FrZFXFOCAI_6V23rc9q6u8U66Bs7FE_onuJtfJSxY1d4qywQgBiqSQFzUL4');">
+</div>
+<!-- SVG Overlay for Route -->
+<svg class="absolute inset-0 w-full h-full" viewbox="0 0 400 200">
+<path class="dashed-route" d="M 50 150 Q 150 50 250 140 T 350 60" fill="none" stroke="#3D6EFF" stroke-width="3"></path>
+<!-- Stop Markers -->
+<circle cx="50" cy="150" fill="#FF6B3D" r="6"></circle>
+<circle cx="150" cy="78" fill="#FF6B3D" r="6"></circle>
+<circle cx="280" cy="120" fill="#FF6B3D" r="6"></circle>
+<circle cx="350" cy="60" fill="#FF6B3D" r="6"></circle>
+</svg>
+</div>
+</div>
+<div class="flex gap-3 px-4 mb-8">
+<div class="flex-1 bg-metric-bg dark:bg-slate-800 p-4 rounded-lg flex flex-col items-center justify-center border border-slate-100 dark:border-slate-700 shadow-sm">
+<span class="font-dmmono text-[22px] text-primary leading-tight">8</span>
+<span class="font-dmsans text-[10px] text-slate-500 uppercase tracking-wider mt-1 text-center">Places Visited</span>
+</div>
+<div class="flex-1 bg-metric-bg dark:bg-slate-800 p-4 rounded-lg flex flex-col items-center justify-center border border-slate-100 dark:border-slate-700 shadow-sm">
+<span class="font-dmmono text-[22px] text-primary leading-tight">12.4</span>
+<span class="font-dmsans text-[10px] text-slate-500 uppercase tracking-wider mt-1 text-center">Total Km</span>
+</div>
+<div class="flex-1 bg-metric-bg dark:bg-slate-800 p-4 rounded-lg flex flex-col items-center justify-center border border-slate-100 dark:border-slate-700 shadow-sm">
+<span class="font-dmmono text-[22px] text-primary leading-tight">6h 45</span>
+<span class="font-dmsans text-[10px] text-slate-500 uppercase tracking-wider mt-1 text-center">Time Taken</span>
+</div>
+</div>
+<div class="mb-2 px-4">
+<h3 class="font-sora text-lg text-slate-800 dark:text-slate-100">Memories</h3>
+</div>
+<div class="flex overflow-x-auto gap-3 px-4 pb-4 no-scrollbar">
+<div class="min-w-[120px] h-[120px] rounded-xl bg-gradient-to-tr from-primary/40 to-mint-green/40 flex items-center justify-center" data-alt="Soft blue and green abstract gradient">
+<span class="material-symbols-outlined text-white opacity-60">image</span>
+</div>
+<div class="min-w-[120px] h-[120px] rounded-xl bg-gradient-to-tr from-coral-accent/40 to-primary/40 flex items-center justify-center" data-alt="Vibrant coral and blue abstract gradient">
+<span class="material-symbols-outlined text-white opacity-60">image</span>
+</div>
+<div class="min-w-[120px] h-[120px] rounded-xl bg-gradient-to-tr from-mint-green/40 to-coral-accent/40 flex items-center justify-center" data-alt="Mint green and coral abstract gradient">
+<span class="material-symbols-outlined text-white opacity-60">image</span>
+</div>
+<div class="min-w-[120px] h-[120px] rounded-xl bg-gradient-to-tr from-slate-200 to-slate-400 flex items-center justify-center" data-alt="Minimalist slate gray abstract gradient">
+<span class="material-symbols-outlined text-white opacity-60">image</span>
+</div>
+<div class="min-w-[120px] h-[120px] rounded-xl bg-gradient-to-tr from-primary to-primary/20 flex items-center justify-center" data-alt="Deep primary blue abstract gradient">
+<span class="material-symbols-outlined text-white opacity-60">image</span>
+</div>
+</div>
+</main>
+<div class="fixed bottom-0 left-0 right-0 p-4 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-t border-slate-100 dark:border-slate-800 flex justify-center max-w-md mx-auto">
+<button class="w-full bg-primary hover:bg-primary/90 text-white font-bold py-4 rounded-xl flex items-center justify-center gap-2 transition-all">
+<span>Next Day</span>
+<span class="material-symbols-outlined">arrow_forward</span>
+</button>
+</div>
+</div>
+</body></html>

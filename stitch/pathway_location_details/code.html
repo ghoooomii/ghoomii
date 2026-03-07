@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Location Details - PathWay</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;family=Sora:wght@700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#3d6eff",
+                        "background-light": "#f5f6f8",
+                        "background-dark": "#0f1423",
+                    },
+                    fontFamily: {
+                        "display": ["Plus Jakarta Sans"],
+                        "sora": ["Sora"]
+                    },
+                    borderRadius: {
+                        "DEFAULT": "0.5rem",
+                        "lg": "1rem",
+                        "xl": "1.5rem",
+                        "2xl": "1.5rem",
+                        "full": "9999px"
+                    },
+                },
+            },
+        }
+    </script>
+<style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+        .hide-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .hide-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background-light dark:bg-background-dark text-slate-900 dark:text-slate-100 antialiased">
+<div class="relative flex min-h-screen w-full flex-col max-w-md mx-auto bg-white dark:bg-background-dark shadow-2xl overflow-x-hidden">
+<!-- Header -->
+<div class="absolute top-0 left-0 right-0 z-10 flex items-center justify-between p-4 bg-gradient-to-b from-black/40 to-transparent">
+<button class="flex size-10 items-center justify-center rounded-full bg-white/20 backdrop-blur-md text-white">
+<span class="material-symbols-outlined">arrow_back</span>
+</button>
+<div class="flex gap-2">
+<button class="flex size-10 items-center justify-center rounded-full bg-white/20 backdrop-blur-md text-white">
+<span class="material-symbols-outlined">share</span>
+</button>
+<button class="flex size-10 items-center justify-center rounded-full bg-white/20 backdrop-blur-md text-white">
+<span class="material-symbols-outlined">favorite</span>
+</button>
+</div>
+</div>
+<!-- Hero Section -->
+<div class="relative w-full aspect-[4/3] overflow-hidden rounded-b-xl" data-alt="Aerial view of Tokyo city skyline at night" style="background-image: linear-gradient(180deg, rgba(0,0,0,0.3) 0%, rgba(0,0,0,0) 50%, rgba(0,0,0,0.7) 100%), url('https://lh3.googleusercontent.com/aida-public/AB6AXuAD9S4RH9Zkg-jTiMqqf0CW8hxqbZnzhg5nvsQprOxqQD3zxltzT9YFfxL3HQViukRVuWE4B7MEDTZGe8GvKDHmEXggnbLJw30f7L9xTRZKz2h2VVTv9wD_P1p73GvIsVVLkl6PL0rref_DiajwCqoJW9XbwTFOaZoufii69wrR_P_KvLW9hfyn5VgPc6bEsENpMfWkgPesaAvc5YtLcx1ScuxKoCA1vYzWvzq6Drc_h1ib7FeYaXmZAeqL_g0XVN7Pc9IW95QIMbA'); background-size: cover; background-position: center;">
+<div class="absolute bottom-6 left-6">
+<h1 class="font-sora text-[28px] font-bold leading-tight text-white">Tokyo, Japan</h1>
+</div>
+</div>
+<!-- Main Content Container -->
+<div class="flex flex-col bg-white dark:bg-background-dark px-6 pt-6 pb-24 -mt-2">
+<!-- Metrics Row -->
+<div class="flex items-center justify-between mb-6">
+<div class="flex flex-col gap-1">
+<div class="flex items-center gap-1">
+<span class="text-xl font-bold text-slate-900 dark:text-white">4.8</span>
+<div class="flex text-primary">
+<span class="material-symbols-outlined text-[18px] fill-1">star</span>
+<span class="material-symbols-outlined text-[18px] fill-1">star</span>
+<span class="material-symbols-outlined text-[18px] fill-1">star</span>
+<span class="material-symbols-outlined text-[18px] fill-1">star</span>
+<span class="material-symbols-outlined text-[18px] fill-0">star</span>
+</div>
+</div>
+<span class="text-sm text-slate-500 dark:text-slate-400">12,450 reviews</span>
+</div>
+<div class="flex h-8 items-center justify-center gap-1.5 rounded-full bg-green-100 dark:bg-green-900/30 px-3 text-green-600 dark:text-green-400">
+<span class="material-symbols-outlined text-sm">schedule</span>
+<p class="text-xs font-bold uppercase tracking-wider">Open Now</p>
+</div>
+</div>
+<!-- Description -->
+<div class="mb-8">
+<h3 class="text-lg font-bold text-slate-900 dark:text-white mb-2">About</h3>
+<p class="text-slate-600 dark:text-slate-400 leading-relaxed">
+                    Experience the heart of Japan in its capital city. Tokyo is a bustling metropolis where neon-lit skyscrapers meet historic temples. From the busy Shibuya Crossing to the peaceful Meiji Shrine, there's always something new to discover...
+                    <button class="text-primary font-bold ml-1">Read more</button>
+</p>
+</div>
+<!-- Image Scroll Section -->
+<div class="mb-8">
+<div class="flex items-center justify-between mb-4">
+<h3 class="text-lg font-bold text-slate-900 dark:text-white">Photos</h3>
+<button class="text-primary text-sm font-bold">See all</button>
+</div>
+<div class="flex gap-4 overflow-x-auto hide-scrollbar pb-2">
+<div class="min-w-[140px] h-36 rounded-xl bg-slate-200 overflow-hidden shrink-0" data-alt="Traditional Japanese temple in Tokyo" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuDxUiteGt-lV7e45Lg2Vh6hajm5SZXLfZ5q-4ZRlAWAEQkutHeHI5HTQjqVXxyEeOyYxD9BNtbume5M3PUhqNSjCvP2h0s_qe-eyg1WO1dVjmke1WBk5ObnUaJWqsGBLRYs87XFYOrQw-HyJpGLdNSbvyArokDcV40zkGt0tHxpF24HLqtf886oXyGsnOtjRwGoLWPZfLr5crwlf4J4anLN90R_YbzfcU6iRedQ8qOZN_F6qChuKXA4E6r-Lp1qX8q-LsW7vHmoAb4'); background-size: cover;"></div>
+<div class="min-w-[140px] h-36 rounded-xl bg-slate-200 overflow-hidden shrink-0" data-alt="Shibuya Crossing at night" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuCJ2137zeg50LkmGfHjp33vkGeXxUqwKO69hao-XVFXpR3Yn5LRXsAlg61voCAKlZUQXzapXC7WWjUMxIIjbI3J4o4ce6L4F6Wet8ffdSMMkPMXp075N28h2S-Q20e5kqO-DJv_lRMUO1yatWQDUDchhFyIibs6AtyUUFFbvXjnBRXQivZg_hYHojidAkm0-co9lh4I2UDvz--ohV7w6LdcPmKwG91RHWzL95FFxonxUhsZ5PXqretmjkw465YtQtl6jqOBuhsB7Vw'); background-size: cover;"></div>
+<div class="min-w-[140px] h-36 rounded-xl bg-slate-200 overflow-hidden shrink-0" data-alt="Cherry blossoms in a Tokyo park" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuC09HEk3Nhh0pmS6o31vdNYJ6Zjsk6FbTN2wV0FThWZsImj2FxwwrmFHo1T9dZCLOyZYOXXYlykEZVmAZbd_Yzqpy2d6TNu4_Y3fXPiDm8CyT6v1PKHHRe5JMtPkfWsRbMXxQV2QXplcLLJDM1k_wTNN6aqMAaOG5S7Npb9gEnQR4FmMHZLAcUd1H9NVStv6ILpoz23fjjFeJK49lsOToJA2It2lExNLVL8S_c8v6MLEkmsIZT2oWs30w2_9277MecQsg1x9lhMdxI'); background-size: cover;"></div>
+</div>
+</div>
+<!-- Map Section -->
+<div class="mb-8">
+<h3 class="text-lg font-bold text-slate-900 dark:text-white mb-4">Location</h3>
+<div class="relative w-full h-48 rounded-xl overflow-hidden bg-slate-200 group" data-location="Tokyo" style="">
+<!-- Simulated Map Background -->
+<div class="absolute inset-0 bg-gradient-to-tr from-blue-100 to-green-50 dark:from-slate-800 dark:to-slate-700"></div>
+<!-- Abstract Map Lines -->
+<div class="absolute inset-0 opacity-20">
+<div class="absolute h-full w-[2px] bg-white dark:bg-slate-500 left-1/4 rotate-12"></div>
+<div class="absolute h-full w-[2px] bg-white dark:bg-slate-500 left-1/2 -rotate-45"></div>
+<div class="absolute w-full h-[2px] bg-white dark:bg-slate-500 top-1/3 rotate-6"></div>
+<div class="absolute w-full h-[2px] bg-white dark:bg-slate-500 bottom-1/4 -rotate-12"></div>
+</div>
+<!-- Map Pin -->
+<div class="absolute inset-0 flex items-center justify-center">
+<div class="relative">
+<div class="absolute -inset-4 bg-primary/20 rounded-full animate-pulse"></div>
+<span class="material-symbols-outlined text-primary text-4xl relative z-10 fill-1">location_on</span>
+</div>
+</div>
+<!-- Address Card -->
+<div class="absolute bottom-3 left-3 right-3 bg-white dark:bg-slate-800 p-2.5 rounded-lg shadow-lg flex items-center gap-3">
+<div class="size-10 rounded bg-primary/10 flex items-center justify-center text-primary">
+<span class="material-symbols-outlined">directions</span>
+</div>
+<div class="flex-1">
+<p class="text-xs font-bold text-slate-900 dark:text-white">Marunouchi, Chiyoda City</p>
+<p class="text-[10px] text-slate-500 dark:text-slate-400">Tokyo 100-0005, Japan</p>
+</div>
+</div>
+</div>
+</div>
+<!-- Reviews Section -->
+<div class="mb-4">
+<div class="flex items-center justify-between mb-4">
+<h3 class="text-lg font-bold text-slate-900 dark:text-white">Recent Reviews</h3>
+<button class="text-primary text-sm font-bold">Write a Review</button>
+</div>
+<!-- Review Card 1 -->
+<div class="p-4 rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-background-dark mb-4">
+<div class="flex items-center gap-3 mb-3">
+<div class="size-10 rounded-full bg-slate-300 overflow-hidden" data-alt="User profile picture" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuAp7imBR1oavQ5pE66Zn6uWZ_qMFPIpRjXEKHDWd70He7a9DsLuXNyNf9Q96aOU5Yr3Q-zfnK7qeaciaP1EH3yJuCkSEikAeI0lLoh9HiVbeYFqyhn7MMjiTBYQqpafmTw9-xu-gHsPy6eN106D86FRNq-_PW4rBbAe3RRIAwovRGNMT_ibCs86cWHASDccgT-LCwLN_JgYIdRT2QEAqjWiMBUOjhl1V63PpXJvH9B9ekPSS_PDthNZnu9wsKqCKyGJjaXjh8XTvZM'); background-size: cover;"></div>
+<div class="flex-1">
+<p class="text-sm font-bold text-slate-900 dark:text-white">Sarah Jenkins</p>
+<div class="flex text-primary scale-75 origin-left -mt-1">
+<span class="material-symbols-outlined text-[18px] fill-1">star</span>
+<span class="material-symbols-outlined text-[18px] fill-1">star</span>
+<span class="material-symbols-outlined text-[18px] fill-1">star</span>
+<span class="material-symbols-outlined text-[18px] fill-1">star</span>
+<span class="material-symbols-outlined text-[18px] fill-1">star</span>
+</div>
+</div>
+<p class="text-[10px] text-slate-500 dark:text-slate-400">2 days ago</p>
+</div>
+<p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                        An incredible place to visit. The blend of old and new is just breathtaking. Definitely a must-see!
+                    </p>
+</div>
+<!-- Review Card 2 -->
+<div class="p-4 rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-background-dark">
+<div class="flex items-center gap-3 mb-3">
+<div class="size-10 rounded-full bg-slate-300 overflow-hidden" data-alt="User profile picture" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuDpvORtJL5jP9WsPqToHPjkh3lvXZOX6KKj6C5vuPJQ2bHqESWVgjpzVn7ISING90kp2GW-BfIY2kU-PCo5vRkapQWNhHdwJcdMPxlQW_nb8kJtFqnwovfUxu7jLtjhstOhC1efTEtTPdfomcXEmDfoCyNwPUenhmS4G9y5Fc070YoV8-dcqw-Fn7kuMB2uSqq0KH2CYVuThtN8JMDraElaYRM3v8uAtBAmKn6TwitQCko-IU5Bq7a3p6HYshTHVdT6nBjOvgdHjKg'); background-size: cover;"></div>
+<div class="flex-1">
+<p class="text-sm font-bold text-slate-900 dark:text-white">David Chen</p>
+<div class="flex text-primary scale-75 origin-left -mt-1">
+<span class="material-symbols-outlined text-[18px] fill-1">star</span>
+<span class="material-symbols-outlined text-[18px] fill-1">star</span>
+<span class="material-symbols-outlined text-[18px] fill-1">star</span>
+<span class="material-symbols-outlined text-[18px] fill-1">star</span>
+<span class="material-symbols-outlined text-[18px] fill-0">star</span>
+</div>
+</div>
+<p class="text-[10px] text-slate-500 dark:text-slate-400">1 week ago</p>
+</div>
+<p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                        Loved every second here. Make sure to try the local street food near the station!
+                    </p>
+</div>
+</div>
+</div>
+<!-- Bottom Navigation Bar -->
+<div class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md p-4 bg-white/80 dark:bg-background-dark/80 backdrop-blur-lg border-t border-slate-100 dark:border-slate-800">
+<button class="w-full h-14 bg-primary text-white rounded-xl font-bold flex items-center justify-center gap-2 shadow-lg shadow-primary/25 hover:bg-primary/90 transition-colors">
+<span>Plan Trip</span>
+<span class="material-symbols-outlined">arrow_forward</span>
+</button>
+</div>
+</div>
+</body></html>

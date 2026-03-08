@@ -1,26 +1,22 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'core/theme/app_theme.dart';
+import 'core/router/app_router.dart';
 
 void main() {
-  runApp(const GhoomiApp());
+  runApp(const ProviderScope(child: GhoomiiApp()));
 }
 
-class GhoomiApp extends StatelessWidget {
-  const GhoomiApp({super.key});
+class GhoomiiApp extends StatelessWidget {
+  const GhoomiiApp({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(title: "Ghoomi", home: const HomeScreen());
-  }
-}
-
-class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text("Ghoomi")),
-      body: const Center(child: Text("Travel Planner MVP")),
+    return MaterialApp.router(
+      title: 'ghoomii',
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.lightTheme,
+      routerConfig: AppRouter.router,
     );
   }
 }

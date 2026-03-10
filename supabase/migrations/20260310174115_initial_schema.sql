@@ -1,5 +1,8 @@
+create extension if not exists "pgcrypto";
+create extension if not exists "postgis";
+
 create table places (
-    id uuid primary key default uuid_generate_v4(),
+    id uuid primary key default gen_random_uuid(),
 
     name text not null,
     description text,
@@ -29,7 +32,7 @@ create index idx_places_parent on places(parent_place_id);
 create index idx_places_location on places(latitude, longitude);
 
 create table hub_connections (
-    id uuid primary key default uuid_generate_v4(),
+    id uuid primary key default gen_random_uuid(),
 
     origin_hub_id uuid not null references places(id),
     destination_hub_id uuid not null references places(id),
@@ -47,7 +50,7 @@ create index idx_hub_origin on hub_connections(origin_hub_id);
 create index idx_hub_destination on hub_connections(destination_hub_id);
 
 create table place_connections (
-    id uuid primary key default uuid_generate_v4(),
+    id uuid primary key default gen_random_uuid(),
 
     origin_place_id uuid not null references places(id),
     destination_place_id uuid not null references places(id),
@@ -86,7 +89,7 @@ create table place_visit_profiles (
 );
 
 create table trips (
-    id uuid primary key default uuid_generate_v4(),
+    id uuid primary key default gen_random_uuid(),
 
     user_id uuid not null references auth.users(id),
 
@@ -105,7 +108,7 @@ create table trips (
 create index idx_trips_user on trips(user_id);
 
 create table trip_stops (
-    id uuid primary key default uuid_generate_v4(),
+    id uuid primary key default gen_random_uuid(),
 
     trip_id uuid not null references trips(id) on delete cascade,
     place_id uuid not null references places(id),
@@ -120,7 +123,7 @@ create table trip_stops (
 create index idx_trip_stops_trip on trip_stops(trip_id);
 
 create table trip_segments (
-    id uuid primary key default uuid_generate_v4(),
+    id uuid primary key default gen_random_uuid(),
 
     trip_id uuid not null references trips(id) on delete cascade,
 
@@ -133,7 +136,7 @@ create table trip_segments (
 );
 
 create table route_options (
-    id uuid primary key default uuid_generate_v4(),
+    id uuid primary key default gen_random_uuid(),
 
     trip_segment_id uuid references trip_segments(id) on delete cascade,
 
@@ -146,7 +149,7 @@ create table route_options (
 );
 
 create table route_nodes (
-    id uuid primary key default uuid_generate_v4(),
+    id uuid primary key default gen_random_uuid(),
 
     route_option_id uuid references route_options(id) on delete cascade,
 
@@ -159,7 +162,7 @@ create table route_nodes (
 
 
 create table trip_progress (
-    id uuid primary key default uuid_generate_v4(),
+    id uuid primary key default gen_random_uuid(),
 
     trip_id uuid references trips(id) on delete cascade,
 

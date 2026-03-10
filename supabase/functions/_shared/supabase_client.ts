@@ -1,4 +1,4 @@
-import { createClient } from "@supabase/supabase-js";
+import { createClient } from "jsr:@supabase/supabase-js";
 import type { Database } from "../../../types/database.types.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL");

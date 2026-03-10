@@ -383,17 +383,10 @@ s3_access_key = "env(S3_ACCESS_KEY)"
 # Configures AWS_SECRET_ACCESS_KEY for S3 bucket
 s3_secret_key = "env(S3_SECRET_KEY)"
 
+[functions.defaults]
+import_map = "./functions/import_map.json"
 
 [functions.search_places]
 enabled = true
-verify_jwt = true
-import_map = "./functions/search_places/deno.json"
-# Uncomment to specify a custom file path to the entrypoint.
-# Supported file extensions are: .ts, .js, .mjs, .jsx, .tsx
+verify_jwt = false
 entrypoint = "./functions/search_places/index.ts"
-# Specifies static files to be bundled with the function. Supports glob patterns.
-# For example, if you want to serve static HTML pages in your function:
-# static_files = [ "./functions/search_places/*.html" ]
-
-[functions.defaults]
-import_map = "./functions/import_map.json"

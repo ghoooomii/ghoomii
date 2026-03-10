@@ -1,78 +1,103 @@
 import { supabase } from "../_shared/supabase_client.ts";
 import { errorResponse, jsonResponse } from "../_shared/http.ts";
 
-const GOOGLE_API_KEY = Deno.env.get("GOOGLE_PLACES_API_KEY");
+// const GOOGLE_API_KEY = Deno.env.get("GOOGLE_PLACES_API_KEY");
+const GOOGLE_API_KEY = "AIzaSyBStgxGzYwitLeXHTSSWMaguJ4pxsnD-dk";
 
 if (!GOOGLE_API_KEY) {
   throw new Error("Missing GOOGLE_PLACES_API_KEY secret");
 }
 
+const GOOGLE_URL = "https://maps.googleapis.com/maps/api/place/textsearch/json";
+
 Deno.serve(async (req: Request) => {
-  if (req.method != "POST") {
+  if (req.method !== "POST") {
     return errorResponse("Method not allowed", 405);
   }
 
   try {
-    const { query } = await req.json().catch(() => ({}));
+    const body = await req.json().catch(() => ({}));
+    // make sure that the location(spelling) entered by the user is correct (select from the fronted)
+    const query: string | undefined = body.query?.trim();
 
-    if (!query) {
-      return errorResponse("query is required", 400);
+    if (!query || query.length < 2) {
+      return errorResponse("Invalid query", 400);
     }
 
-    const { data: cachedPlaces, error: dbError } = await supabase.from("places")
-      .select("*").ilike("name", `%${query}`).limit(10);
+    // cache check
+    const { data: cachedPlaces, error: dbError } = await supabase
+      .from("places")
+      .select("*")
+      .ilike("name", `%${query}%`)
+      .limit(10);
 
     if (dbError) {
-      console.log(`Encountered error with db: ${dbError}`);
-      return errorResponse("internal server error", 500);
+      console.error("Database error:", dbError);
+      return errorResponse("Database error", 500);
     }
 
-    if (cachedPlaces?.length) {
+    if (cachedPlaces && cachedPlaces.length > 0) { //todo : what if the area to search isnt in the db but exists globally, fix this
       return jsonResponse(cachedPlaces);
     }
 
-    //use the google api if need be
+    //google check
     const googleResponse = await fetch(
-      `https://maps.googleapis.com/maps/api/place/textsearch/json?query=${
-        encodeURIComponent(query)
-      }&key=${GOOGLE_API_KEY}`,
+      `${GOOGLE_URL}?query=${encodeURIComponent(query)}&key=${GOOGLE_API_KEY}`,
     );
 
     if (!googleResponse.ok) {
-      throw new Error("Google API failed");
+      console.error("Google API HTTP error");
+      return errorResponse("External API error", 502);
     }
 
     const googleData = await googleResponse.json();
-    const result = googleData.results || [];
 
-    if (result.length === 0) {
+    if (!googleData.results) {
+      console.log("Google API error:", googleData);
+      return jsonResponse([]);
+    }
+
+    if (!googleData.results || googleData.results.length === 0) {
       return jsonResponse([]);
     }
 
     const normalizedPlaces = googleData.results.map((place: any) => ({
       name: place.name,
-      description: place.formatted_address,
-      tier: 2,
+      description: place.formatted_address ?? null,
+      tier: null,
+
       latitude: place.geometry.location.lat,
       longitude: place.geometry.location.lng,
+
+      location:
+        `POINT(${place.geometry.location.lng} ${place.geometry.location.lat})`,
+
       city: "",
       state: "",
       country: "",
+
       rating: place.rating ?? null,
       popularity_score: 0,
+
       google_place_id: place.place_id,
     }));
 
     const { data: insertedPlaces, error: upsertError } = await supabase
       .from("places")
-      .upsert(normalizedPlaces, { onConflict: "google_place_id" })
+      .upsert(normalizedPlaces, {
+        onConflict: "google_place_id",
+        ignoreDuplicates: false,
+      })
       .select();
 
-    if (upsertError) throw upsertError;
+    if (upsertError) {
+      console.error("Upsert error:", upsertError);
+      return errorResponse("Database write failed", 500);
+    }
 
     return jsonResponse(insertedPlaces);
-  } catch (e) {
-    console.log(e);
+  } catch (err) {
+    console.error("Unhandled error:", err);
     return errorResponse("Internal server error", 500);
   }
 });

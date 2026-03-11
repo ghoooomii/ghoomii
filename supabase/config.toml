@@ -390,3 +390,7 @@ import_map = "./functions/import_map.json"
 enabled = true
 verify_jwt = false
 entrypoint = "./functions/search_places/index.ts"
+[functions.autocomplete]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/autocomplete/index.ts"

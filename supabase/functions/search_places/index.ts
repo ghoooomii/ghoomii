@@ -1,5 +1,6 @@
 import { supabase } from "../_shared/supabase_client.ts";
 import { errorResponse, jsonResponse } from "../_shared/http.ts";
+import { parseCityStateCountry } from "../_shared/google_helper.ts";
 
 // const GOOGLE_API_KEY = Deno.env.get("GOOGLE_PLACES_API_KEY");
 const GOOGLE_API_KEY = "AIzaSyBStgxGzYwitLeXHTSSWMaguJ4pxsnD-dk";
@@ -63,7 +64,7 @@ Deno.serve(async (req: Request) => {
 
     const normalizedPlaces = googleData.results.map((place: any) => ({
       name: place.name,
-      description: place.formatted_address ?? null,
+      description: null,
       tier: null,
 
       latitude: place.geometry.location.lat,

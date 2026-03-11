@@ -134,11 +134,13 @@ class HomeContent extends StatelessWidget {
   Widget _buildSearchSection(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screenMargin),
-      child: CustomTextField(
-        hintText: 'Where to?',
-        prefixIcon: const Icon(Icons.search, color: AppColors.textMuted),
-        isSearch: true,
-        onSearchTap: () => context.push('/location'),
+      child: TextField(
+        readOnly: true,
+        onTap: () => context.push('/location'),
+        decoration: const InputDecoration(
+          hintText: 'Where to?',
+          prefixIcon: Icon(Icons.search),
+        ),
       ),
     );
   }

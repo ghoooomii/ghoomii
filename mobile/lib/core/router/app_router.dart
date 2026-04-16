@@ -3,7 +3,6 @@ import 'package:go_router/go_router.dart';
 import 'package:mobile/features/location/location_search_screen.dart';
 // Feature screens
 import '../../features/home/home_screen.dart';
-import '../../features/location/location_details_screen.dart';
 import '../../features/plan/plan_trip_screen.dart';
 import '../../features/itinerary/trip_itinerary_screen.dart';
 import '../../features/navigation/start_day_screen.dart';

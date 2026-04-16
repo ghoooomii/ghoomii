@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:mobile/services/location_service.dart';
+import '../../services/location_service.dart';
+import 'location_details_screen.dart';
 
 class LocationSearchScreen extends StatefulWidget {
   const LocationSearchScreen({super.key});
@@ -13,7 +14,6 @@ class _LocationSearchScreenState extends State<LocationSearchScreen> {
   final TextEditingController _controller = TextEditingController();
 
   List suggestions = [];
-
   Timer? _debounce;
 
   Future<void> _search(String query) async {
@@ -30,10 +30,7 @@ class _LocationSearchScreenState extends State<LocationSearchScreen> {
   }
 
   void _onChanged(String text) {
-    if (_debounce?.isActive ?? false) {
-      _debounce!.cancel();
-    }
-
+    _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 300), () => _search(text));
   }
 
@@ -62,12 +59,23 @@ class _LocationSearchScreenState extends State<LocationSearchScreen> {
                 final s = suggestions[index];
 
                 return ListTile(
-                  title: Text(s["name"]),
-                  subtitle: Text(s["secondary_text"]),
-                  onTap: () {
-                    print("Selected place_id: ${s["place_id"]}");
+                  title: Text(s["name"] ?? ""),
+                  subtitle: Text(s["secondary_text"] ?? ""),
+                  onTap: () async {
+                    final query = s["name"];
 
-                    // next step → place_details API
+                    final results = await LocationService.searchPlaces(query);
+
+                    if (!mounted) return;
+                    if (results.isEmpty) return;
+
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) =>
+                            LocationDetailsScreen(place: results[0]),
+                      ),
+                    );
                   },
                 );
               },

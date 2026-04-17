@@ -173,10 +173,9 @@ class LocationDetailsScreen extends StatelessWidget {
       ),
       child: SafeArea(
         child: CustomButton(
-          text: 'Save to Bucket List',
+          text: 'Start Trip',
           onPressed: () {
             print("Saving: ${place["name"]}");
-            // next step: connect provider
           },
         ),
       ),

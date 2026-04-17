@@ -1,11 +1,7 @@
+import { requireGooglePlacesApiKey } from "../_shared/env.ts";
 import { errorResponse, jsonResponse } from "../_shared/http.ts";
 
-const GOOGLE_API_KEY = Deno.env.get("GOOGLE_PLACES_API_KEY") ||
-  "AIzaSyBStgxGzYwitLeXHTSSWMaguJ4pxsnD-dk";
-
-if (!GOOGLE_API_KEY) {
-  throw new Error("Missing GOOGLE API KEY");
-}
+const GOOGLE_API_KEY = requireGooglePlacesApiKey();
 
 const GOOGLE_AUTOCOMPLETE_URI =
   "https://maps.googleapis.com/maps/api/place/autocomplete/json";

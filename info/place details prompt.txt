@@ -1,0 +1,8 @@
+web application/stitch/projects/2729088522120459466/screens/1c0ca5e32d7e430d82fea5102b050671
+
+this is our place details page, this is how we want to render it, we want to show an image of the place (lets put a default image for every place right now), the name of the place, under it city( if availabe) and state (if its a city or town) and country, 
+
+next an about section where we need to show the description of the place (extract it from the the cache or the google api if available), the place will be cached into out db, photos of the place (place holders for now (we will use google api for images and then use the cached ones)), if we dont have a db for place images we will need to create it later or right now depending on ease, and a location (mini map) (will be taken from google maps api as well), we wont add the recent reviews section so no need to include it, on top right of the image you can see 2 buttons (share, placeholder button we will implement the functionallity later) and a heart button (it is the wishlist button) we will also implement this functionality later.
+
+
+Make a detailed and proper spec doc for our task that will be given to codex to make a plan around and iimplement,  i have also shared with you the schema of our database below, 

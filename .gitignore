@@ -7,3 +7,9 @@ spec
 supabase-functions-serve.err.log
 
 supabase-functions-serve.log
+
+CODEX.md
+
+mobile/CODEX.md
+
+supabase/CODEX.md

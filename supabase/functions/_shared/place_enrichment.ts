@@ -1,37 +1,132 @@
 import type { TablesInsert } from "../../../types/database.types.ts";
 import {
-  parseCityStateCountry,
   type GoogleAddressComponent,
+  parseCityStateCountry,
 } from "./google_helper.ts";
-
-export const TYPE_WEIGHTS: Record<string, number> = {
-  locality: 100,
-  administrative_area_level_1: 90,
-  landmark: 85,
-  tourist_attraction: 80,
-  natural_feature: 75,
-  museum: 70,
-  park: 60,
-  restaurant: 30,
-  cafe: 20,
-  store: 10,
-};
 
 const CITY_TYPES = new Set([
   "locality",
   "postal_town",
-  "administrative_area_level_2",
 ]);
 
-const HIGH_IMPORTANCE_TYPES = new Set([
-  "landmark",
-  "tourist_attraction",
-  "natural_feature",
-  "museum",
-  "park",
+const UTILITY_TYPES = new Set([
+  "parking",
+  "bus_station",
+  "train_station",
+  "transit_station",
+  "subway_station",
+  "taxi_stand",
+  "gas_station",
+  "lodging",
+  "airport",
+  "car_rental",
+  "hospital",
+  "pharmacy",
+  "police",
 ]);
+
+const AMENITY_TYPES = new Set([
+  "restaurant",
+  "cafe",
+  "bakery",
+  "bar",
+  "meal_takeaway",
+  "meal_delivery",
+  "store",
+  "shopping_mall",
+  "supermarket",
+  "convenience_store",
+  "clothing_store",
+  "spa",
+  "gym",
+]);
+
+const EXPERIENCE_TYPES = new Set([
+  "neighborhood",
+  "sublocality",
+  "premise",
+  "route",
+  "establishment",
+]);
+
+const LANDMARK_TYPES = new Set([
+  "tourist_attraction",
+  "museum",
+  "art_gallery",
+  "amusement_park",
+  "aquarium",
+  "zoo",
+  "park",
+  "campground",
+  "rv_park",
+  "hindu_temple",
+  "church",
+  "mosque",
+  "synagogue",
+  "place_of_worship",
+  "landmark",
+  "natural_feature",
+  "stadium",
+]);
+
+const MAJOR_ATTRACTION_KEYWORDS = [
+  "temple",
+  "fort",
+  "palace",
+  "museum",
+  "lake",
+  "waterfall",
+  "falls",
+  "peak",
+  "beach",
+  "garden",
+  "sanctuary",
+  "monument",
+  "view point",
+  "viewpoint",
+  "reserve",
+  "national park",
+  "wildlife",
+  "cave",
+  "ghat",
+  "cathedral",
+  "church",
+  "mosque",
+];
+
+const UTILITY_KEYWORDS = [
+  "parking",
+  "car park",
+  "bus stand",
+  "bus stop",
+  "petrol pump",
+  "fuel station",
+  "airport",
+  "railway station",
+  "taxi stand",
+  "hospital",
+];
+
+const AMENITY_KEYWORDS = [
+  "cafe",
+  "restaurant",
+  "hotel",
+  "resort",
+  "shop",
+  "mall",
+  "market",
+  "bakery",
+];
 
 export type PlaceNodeKind = "country" | "state" | "city" | "place";
+export type PlaceClass =
+  | "admin_area"
+  | "city_anchor"
+  | "major_attraction"
+  | "secondary_attraction"
+  | "experience_area"
+  | "amenity"
+  | "transport_utility";
 
 export type GooglePlaceDetailsInput = {
   place_id?: string;
@@ -39,6 +134,7 @@ export type GooglePlaceDetailsInput = {
   formatted_address?: string;
   types?: string[];
   rating?: number;
+  user_ratings_total?: number;
   address_components?: GoogleAddressComponent[];
   geometry?: {
     location?: {
@@ -67,6 +163,9 @@ export type ParentRequirement = {
 export type EnrichedPlaceRow = Omit<TablesInsert<"places">, "location"> & {
   location: string | null;
   node_kind: PlaceNodeKind;
+  place_class: PlaceClass;
+  primary_type: string | null;
+  user_ratings_total: number;
 };
 
 export type EnrichedPlaceDetails = {
@@ -74,14 +173,18 @@ export type EnrichedPlaceDetails = {
   hierarchy: HierarchyDescriptor[];
   parentRequirement: ParentRequirement;
   geographicLabels: {
+    locality: string | null;
     city: string | null;
+    cityCandidates: string[];
     state: string | null;
     country: string | null;
   };
-  scoreBreakdown: {
-    typeScore: number;
-    ratingScore: number;
-    geoImportanceScore: number;
+  classification: {
+    primaryType: string | null;
+    placeClass: PlaceClass;
+    prominenceScore: number;
+    tripDriverScore: number;
+    utilityPenalty: number;
     tierScore: number;
   };
   issues: string[];
@@ -98,8 +201,22 @@ function normalizePlaceId(value: string | undefined): string | null {
   return trimmed ? trimmed : null;
 }
 
-function hasHighImportanceType(types: string[]) {
-  return types.some((type) => HIGH_IMPORTANCE_TYPES.has(type));
+function normalizeRatingsTotal(value: number | undefined) {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0
+    ? Math.round(value)
+    : 0;
+}
+
+function isValidCoordinate(value: number | undefined) {
+  return typeof value === "number" && Number.isFinite(value);
+}
+
+function buildLocation(longitude: number | null, latitude: number | null) {
+  if (longitude == null || latitude == null) {
+    return null;
+  }
+
+  return `SRID=4326;POINT(${longitude} ${latitude})`;
 }
 
 function classifyNodeKind(types: string[]): PlaceNodeKind {
@@ -118,16 +235,29 @@ function classifyNodeKind(types: string[]): PlaceNodeKind {
   return "place";
 }
 
-function isValidCoordinate(value: number | undefined) {
-  return typeof value === "number" && Number.isFinite(value);
+function normalizeText(value: string | null) {
+  return value?.trim().toLowerCase() ?? "";
 }
 
-function buildLocation(longitude: number | null, latitude: number | null) {
-  if (longitude == null || latitude == null) {
-    return null;
-  }
+function includesKeyword(name: string | null, keywords: string[]) {
+  const normalizedName = normalizeText(name);
+  return keywords.some((keyword) => normalizedName.includes(keyword));
+}
 
-  return `SRID=4326;POINT(${longitude} ${latitude})`;
+function getPrimaryType(types: string[]) {
+  return types.find((type) =>
+    ![
+      "point_of_interest",
+      "establishment",
+      "political",
+      "premise",
+      "geocode",
+    ].includes(type)
+  ) ?? types[0] ?? null;
+}
+
+function hasAnyType(types: string[], candidates: Set<string>) {
+  return types.some((type) => candidates.has(type));
 }
 
 export function normalizeGooglePlace(place: GooglePlaceDetailsInput) {
@@ -156,70 +286,152 @@ export function normalizeGooglePlace(place: GooglePlaceDetailsInput) {
     longitude,
     location: buildLocation(longitude, latitude),
     rating: typeof place.rating === "number" ? place.rating : null,
+    userRatingsTotal: normalizeRatingsTotal(place.user_ratings_total),
     types,
+    primaryType: getPrimaryType(types),
     geographicLabels,
   };
 }
 
-export function getPlaceType(types: string[]) {
-  let bestType: string | null = null;
-  let bestWeight = 0;
+function scoreReviewVolume(userRatingsTotal: number) {
+  if (userRatingsTotal >= 10000) return 40;
+  if (userRatingsTotal >= 3000) return 32;
+  if (userRatingsTotal >= 1000) return 24;
+  if (userRatingsTotal >= 300) return 16;
+  if (userRatingsTotal >= 100) return 10;
+  if (userRatingsTotal >= 25) return 4;
+  return 0;
+}
 
-  for (const type of types) {
-    const weight = TYPE_WEIGHTS[type] ?? 0;
+function scoreRating(rating: number | null) {
+  if (rating == null) return 0;
+  if (rating >= 4.7) return 12;
+  if (rating >= 4.5) return 10;
+  if (rating >= 4.2) return 7;
+  if (rating >= 4.0) return 4;
+  return 1;
+}
 
-    if (weight > bestWeight) {
-      bestType = type;
-      bestWeight = weight;
-    }
+function classifyPlaceClass(place: GooglePlaceDetailsInput): PlaceClass {
+  const normalized = normalizeGooglePlace(place);
+  const nodeKind = classifyNodeKind(normalized.types);
+
+  if (nodeKind === "country" || nodeKind === "state") {
+    return "admin_area";
   }
 
-  return {
-    type: bestType,
-    weight: bestWeight,
-  };
+  if (nodeKind === "city") {
+    return "city_anchor";
+  }
+
+  if (
+    hasAnyType(normalized.types, UTILITY_TYPES) ||
+    includesKeyword(normalized.name, UTILITY_KEYWORDS)
+  ) {
+    return "transport_utility";
+  }
+
+  if (
+    hasAnyType(normalized.types, AMENITY_TYPES) ||
+    includesKeyword(normalized.name, AMENITY_KEYWORDS)
+  ) {
+    return "amenity";
+  }
+
+  if (
+    hasAnyType(normalized.types, LANDMARK_TYPES) ||
+    includesKeyword(normalized.name, MAJOR_ATTRACTION_KEYWORDS)
+  ) {
+    const prominenceScore = scoreReviewVolume(normalized.userRatingsTotal) +
+      scoreRating(normalized.rating);
+    return prominenceScore >= 18 ? "major_attraction" : "secondary_attraction";
+  }
+
+  if (hasAnyType(normalized.types, EXPERIENCE_TYPES)) {
+    return "experience_area";
+  }
+
+  return "secondary_attraction";
 }
 
 export function computeTierScore(place: GooglePlaceDetailsInput) {
   const normalized = normalizeGooglePlace(place);
   const nodeKind = classifyNodeKind(normalized.types);
-  const typeScore = getPlaceType(normalized.types).weight;
-  const ratingScore = (normalized.rating ?? 0) * 10;
-  const geoImportanceScore = nodeKind === "city"
-    ? 100
-    : hasHighImportanceType(normalized.types)
-    ? 70
-    : 30;
+  const placeClass = classifyPlaceClass(place);
+  const prominenceScore = scoreReviewVolume(normalized.userRatingsTotal) +
+    scoreRating(normalized.rating);
+
+  let tripDriverScore = 0;
+  let utilityPenalty = 0;
+
+  switch (placeClass) {
+    case "city_anchor":
+      tripDriverScore = 100;
+      break;
+    case "major_attraction":
+      tripDriverScore = 45;
+      break;
+    case "secondary_attraction":
+      tripDriverScore = 22;
+      break;
+    case "experience_area":
+      tripDriverScore = 28;
+      break;
+    case "amenity":
+      utilityPenalty = 25;
+      break;
+    case "transport_utility":
+      utilityPenalty = 40;
+      break;
+    case "admin_area":
+      break;
+  }
 
   return {
     nodeKind,
-    typeScore,
-    ratingScore,
-    geoImportanceScore,
-    tierScore: typeScore + ratingScore + geoImportanceScore,
+    placeClass,
+    primaryType: normalized.primaryType,
+    prominenceScore,
+    tripDriverScore,
+    utilityPenalty,
+    tierScore: prominenceScore + tripDriverScore - utilityPenalty,
   };
 }
 
 export function determineTier(place: GooglePlaceDetailsInput): 1 | 2 | 3 | null {
-  const { nodeKind, tierScore } = computeTierScore(place);
+  const { nodeKind, placeClass, prominenceScore, tierScore } = computeTierScore(place);
 
   if (nodeKind === "country" || nodeKind === "state") {
     return null;
   }
 
-  if (nodeKind === "city" || tierScore >= 180) {
+  if (nodeKind === "city") {
     return 1;
   }
 
-  if (tierScore >= 100) {
-    return 2;
+  if (placeClass === "transport_utility" || placeClass === "amenity") {
+    return 3;
+  }
+
+  if (placeClass === "major_attraction") {
+    return prominenceScore >= 18 ? 2 : 3;
+  }
+
+  if (placeClass === "experience_area") {
+    return prominenceScore >= 14 ? 2 : 3;
+  }
+
+  if (placeClass === "secondary_attraction") {
+    return tierScore >= 40 ? 2 : 3;
   }
 
   return 3;
 }
 
 export function computePopularityScore(place: GooglePlaceDetailsInput) {
-  return (normalizeGooglePlace(place).rating ?? 0) * 20;
+  const normalized = normalizeGooglePlace(place);
+  return scoreReviewVolume(normalized.userRatingsTotal) +
+    scoreRating(normalized.rating);
 }
 
 export function buildHierarchyDescriptors(place: GooglePlaceDetailsInput) {
@@ -267,12 +479,15 @@ export function buildHierarchyDescriptors(place: GooglePlaceDetailsInput) {
   return hierarchy;
 }
 
-export function enrichPlaceDetails(place: GooglePlaceDetailsInput): EnrichedPlaceDetails {
+export function enrichPlaceDetails(
+  place: GooglePlaceDetailsInput,
+): EnrichedPlaceDetails {
   const normalized = normalizeGooglePlace(place);
-  const scoreBreakdown = computeTierScore(place);
+  const classification = computeTierScore(place);
   const tier = determineTier(place);
   const hierarchy = buildHierarchyDescriptors(place);
-  const nodeKind = scoreBreakdown.nodeKind;
+  const nodeKind = classification.nodeKind;
+  const placeClass = classification.placeClass;
   const issues: string[] = [];
 
   if (!normalized.name) {
@@ -283,8 +498,10 @@ export function enrichPlaceDetails(place: GooglePlaceDetailsInput): EnrichedPlac
     issues.push("Missing Google place id for place node");
   }
 
-  if ((nodeKind === "place" || nodeKind === "city") &&
-    (normalized.latitude == null || normalized.longitude == null)) {
+  if (
+    (nodeKind === "place" || nodeKind === "city") &&
+    (normalized.latitude == null || normalized.longitude == null)
+  ) {
     issues.push("Missing coordinates for place or city node");
   }
 
@@ -345,16 +562,21 @@ export function enrichPlaceDetails(place: GooglePlaceDetailsInput): EnrichedPlac
       longitude: normalized.longitude,
       location: normalized.location,
       city: normalized.geographicLabels.city,
+      locality_name: normalized.geographicLabels.locality,
+      anchor_city_name: normalized.geographicLabels.city,
       state: normalized.geographicLabels.state,
       country: normalized.geographicLabels.country,
       rating: normalized.rating,
       popularity_score: computePopularityScore(place),
       node_kind: nodeKind,
+      place_class: placeClass,
+      primary_type: classification.primaryType,
+      user_ratings_total: normalized.userRatingsTotal,
     },
     hierarchy,
     parentRequirement,
     geographicLabels: normalized.geographicLabels,
-    scoreBreakdown,
+    classification,
     issues,
     isValid: issues.length === 0,
   };

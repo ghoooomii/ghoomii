@@ -1,8 +1,19 @@
-import type { TablesInsert } from "../../../types/database.types.ts";
+import type {
+  TablesInsert,
+  TablesUpdate,
+} from "../../../types/database.types.ts";
 
 import { requireGooglePlacesApiKey } from "../_shared/env.ts";
-import { parseCityStateCountry } from "../_shared/google_helper.ts";
+import { haversineDistance } from "../_shared/geo.ts";
 import { errorResponse, jsonResponse } from "../_shared/http.ts";
+import {
+  enrichPlaceDetails,
+  type EnrichedPlaceDetails,
+  type EnrichedPlaceRow,
+  type GooglePlaceDetailsInput,
+  type HierarchyDescriptor,
+  type PlaceNodeKind,
+} from "../_shared/place_enrichment.ts";
 import { supabase } from "../_shared/supabase_client.ts";
 
 const GOOGLE_API_KEY = requireGooglePlacesApiKey();
@@ -11,6 +22,8 @@ const GOOGLE_TEXT_SEARCH_URL =
   "https://maps.googleapis.com/maps/api/place/textsearch/json";
 const GOOGLE_PLACE_DETAILS_URL =
   "https://maps.googleapis.com/maps/api/place/details/json";
+const CITY_ANCHOR_SEARCH_LIMIT = 50;
+const CITY_ANCHOR_MAX_DISTANCE_KM = 80;
 const MIN_QUERY_LENGTH = 2;
 const QUERY_RESULT_LIMIT = 10;
 const GOOGLE_RESULT_LIMIT = 5;
@@ -33,6 +46,8 @@ type GooglePlaceDetailsResult = {
   place_id?: string;
   name?: string;
   formatted_address?: string;
+  types?: string[];
+  user_ratings_total?: number;
   address_components?: Array<{
     long_name: string;
     short_name: string;
@@ -45,6 +60,12 @@ type GooglePlaceDetailsResult = {
     };
   };
   rating?: number;
+};
+
+type CityAnchorSelection = {
+  name: string;
+  state: string | null;
+  country: string | null;
 };
 
 function normalizeQuery(value: unknown): string | null {
@@ -65,44 +86,447 @@ function normalizePlaceId(value: unknown): string | null {
   return trimmed.length > 0 ? trimmed : null;
 }
 
-function buildLocation(longitude: number, latitude: number): string {
-  return `SRID=4326;POINT(${longitude} ${latitude})`;
-}
-
 function buildLikeQuery(query: string): string {
   return `%${query.replaceAll(",", " ").trim()}%`;
 }
 
-function normalizePlaceRecord(
-  place: GooglePlaceDetailsResult,
-): TablesInsert<"places"> | null {
-  const googlePlaceId = normalizePlaceId(place.place_id);
-  const name = place.name?.trim();
-  const latitude = place.geometry?.location?.lat;
-  const longitude = place.geometry?.location?.lng;
+function normalizeNodeName(value: string) {
+  return value.trim().toLowerCase();
+}
 
-  if (!googlePlaceId || !name || latitude == null || longitude == null) {
+function isHierarchyNodeKind(value: string): value is Exclude<PlaceNodeKind, "place"> {
+  return value === "country" || value === "state" || value === "city";
+}
+
+async function findHierarchyNode(
+  nodeKind: Exclude<PlaceNodeKind, "place">,
+  name: string,
+  parentPlaceId: string | null,
+) {
+  let query = supabase
+    .from("places")
+    .select("*")
+    .eq("node_kind", nodeKind)
+    .eq("name", name);
+
+  query = parentPlaceId == null
+    ? query.is("parent_place_id", null)
+    : query.eq("parent_place_id", parentPlaceId);
+
+  const { data, error } = await query.maybeSingle();
+
+  if (error) {
+    throw new Error(`Database read failed: ${error.message}`);
+  }
+
+  return data;
+}
+
+async function ensureHierarchyNode(
+  descriptor: HierarchyDescriptor,
+  parentPlaceId: string | null,
+) {
+  const existingNode = await findHierarchyNode(
+    descriptor.nodeKind,
+    descriptor.name,
+    parentPlaceId,
+  );
+
+  if (existingNode) {
+    return existingNode;
+  }
+
+  const row: TablesInsert<"places"> = {
+    name: descriptor.name,
+    description: null,
+    tier: null,
+    node_kind: descriptor.nodeKind,
+    place_class: descriptor.nodeKind === "city" ? "city_anchor" : "admin_area",
+    primary_type: null,
+    user_ratings_total: 0,
+    locality_name: null,
+    anchor_city_name: descriptor.nodeKind === "city" ? descriptor.name : null,
+    parent_place_id: parentPlaceId,
+    latitude: null,
+    longitude: null,
+    location: null,
+    city: descriptor.city,
+    state: descriptor.state,
+    country: descriptor.country,
+    rating: null,
+    popularity_score: 0,
+    google_place_id: null,
+  } as TablesInsert<"places">;
+
+  const { data, error } = await supabase
+    .from("places")
+    .insert(row)
+    .select("*")
+    .maybeSingle();
+
+  if (error) {
+    const fallbackNode = await findHierarchyNode(
+      descriptor.nodeKind,
+      descriptor.name,
+      parentPlaceId,
+    );
+
+    if (fallbackNode) {
+      return fallbackNode;
+    }
+
+    throw new Error(`Database write failed: ${error.message}`);
+  }
+
+  if (!data) {
+    throw new Error("Database write failed: hierarchy node insert returned no row");
+  }
+
+  return data;
+}
+
+async function ensureHierarchyNodes(place: GooglePlaceDetailsInput) {
+  const { hierarchy } = enrichPlaceDetails(place);
+  const hierarchyNodeIds = new Map<string, string>();
+  let parentPlaceId: string | null = null;
+
+  for (const descriptor of hierarchy) {
+    const node = await ensureHierarchyNode(descriptor, parentPlaceId);
+    hierarchyNodeIds.set(
+      `${descriptor.nodeKind}:${normalizeNodeName(descriptor.name)}`,
+      node.id,
+    );
+    parentPlaceId = node.id;
+  }
+
+  return hierarchyNodeIds;
+}
+
+async function findNearestCityAnchor(enriched: EnrichedPlaceDetails) {
+  const { normalized } = enriched;
+
+  if (
+    normalized.node_kind !== "place" ||
+    normalized.latitude == null ||
+    normalized.longitude == null ||
+    !normalized.state ||
+    !normalized.country
+  ) {
     return null;
   }
 
-  const { city, state, country } = parseCityStateCountry(
-    place.address_components ?? [],
+  const { data: candidateCities, error } = await supabase
+    .from("places")
+    .select("*")
+    .eq("node_kind", "city")
+    .eq("state", normalized.state)
+    .eq("country", normalized.country)
+    .limit(CITY_ANCHOR_SEARCH_LIMIT);
+
+  if (error) {
+    throw new Error(`Database read failed: ${error.message}`);
+  }
+
+  const desiredCandidates = enriched.geographicLabels.cityCandidates
+    .map((candidate) => candidate.trim().toLowerCase())
+    .filter(Boolean);
+  const exactCandidateMatch = candidateCities?.find((city) =>
+    desiredCandidates.includes(city.name.trim().toLowerCase())
   );
 
+  if (exactCandidateMatch) {
+    return exactCandidateMatch;
+  }
+
+  const geoCandidateCities = (candidateCities ?? []).filter((city) =>
+    city.latitude != null && city.longitude != null
+  );
+
+  if (geoCandidateCities.length === 0) {
+    return null;
+  }
+
+  const rankedCities = geoCandidateCities
+    .map((city) => {
+      const distanceKm = haversineDistance(
+        normalized.latitude!,
+        normalized.longitude!,
+        city.latitude!,
+        city.longitude!,
+      );
+      return { city, distanceKm };
+    })
+    .filter((entry) => Number.isFinite(entry.distanceKm))
+    .sort((a, b) => a.distanceKm - b.distanceKm);
+
+  const nearest = rankedCities[0];
+
+  if (!nearest || nearest.distanceKm > CITY_ANCHOR_MAX_DISTANCE_KM) {
+    return null;
+  }
+
+  return nearest.city;
+}
+
+function applyAnchorCityOverride(
+  enriched: EnrichedPlaceDetails,
+  anchorCity: CityAnchorSelection | null,
+) {
+  if (!anchorCity || enriched.normalized.node_kind !== "place") {
+    return enriched;
+  }
+
+  const cityName = anchorCity.name;
+  const stateName = anchorCity.state ?? enriched.normalized.state ?? null;
+  const countryName = anchorCity.country ?? enriched.normalized.country ?? null;
+
+  const hierarchy = enriched.hierarchy.filter((entry) => entry.nodeKind !== "city");
+  hierarchy.push({
+    nodeKind: "city",
+    name: cityName,
+    parentNodeKind: stateName ? "state" : countryName ? "country" : null,
+    parentName: stateName ?? countryName,
+    city: cityName,
+    state: stateName,
+    country: countryName,
+  });
+
   return {
-    google_place_id: googlePlaceId,
-    name,
-    description: place.formatted_address ?? null,
-    tier: null,
-    latitude,
-    longitude,
-    location: buildLocation(longitude, latitude),
-    city,
-    state,
-    country,
-    rating: place.rating ?? null,
-    popularity_score: 0,
+    ...enriched,
+    normalized: {
+      ...enriched.normalized,
+      city: cityName,
+      anchor_city_name: cityName,
+      state: stateName,
+      country: countryName,
+    },
+    hierarchy,
+    parentRequirement: {
+      nodeKind: "city",
+      name: cityName,
+      fallbackNodeKinds: stateName ? ["state", "country"] : ["country"],
+    },
+    geographicLabels: {
+      city: cityName,
+      state: stateName,
+      country: countryName,
+    },
   };
+}
+
+async function resolveAnchorCity(enriched: EnrichedPlaceDetails) {
+  const knownAnchorCity = await findNearestCityAnchor(enriched);
+
+  if (knownAnchorCity) {
+    return {
+      name: knownAnchorCity.name,
+      state: knownAnchorCity.state,
+      country: knownAnchorCity.country,
+    };
+  }
+
+  const fallbackCandidate = enriched.geographicLabels.cityCandidates[0] ??
+    enriched.geographicLabels.city;
+
+  if (!fallbackCandidate) {
+    return null;
+  }
+
+  return {
+    name: fallbackCandidate,
+    state: enriched.normalized.state ?? null,
+    country: enriched.normalized.country ?? null,
+  };
+}
+
+async function ensureHierarchyNodesFromEnriched(enriched: EnrichedPlaceDetails) {
+  const hierarchyNodeIds = new Map<string, string>();
+  let parentPlaceId: string | null = null;
+
+  for (const descriptor of enriched.hierarchy) {
+    const node = await ensureHierarchyNode(descriptor, parentPlaceId);
+    hierarchyNodeIds.set(
+      `${descriptor.nodeKind}:${normalizeNodeName(descriptor.name)}`,
+      node.id,
+    );
+    parentPlaceId = node.id;
+  }
+
+  return hierarchyNodeIds;
+}
+
+function getHierarchyNodeId(
+  hierarchyNodeIds: Map<string, string>,
+  nodeKind: Exclude<PlaceNodeKind, "place">,
+  name: string | null | undefined,
+) {
+  if (!name) {
+    return null;
+  }
+
+  return hierarchyNodeIds.get(`${nodeKind}:${normalizeNodeName(name)}`) ?? null;
+}
+
+function resolveParentPlaceId(
+  normalizedPlace: EnrichedPlaceRow,
+  hierarchyNodeIds: Map<string, string>,
+) {
+  if (normalizedPlace.node_kind === "country") {
+    return null;
+  }
+
+  if (normalizedPlace.node_kind === "state") {
+    return getHierarchyNodeId(hierarchyNodeIds, "country", normalizedPlace.country);
+  }
+
+  if (normalizedPlace.node_kind === "city") {
+    return getHierarchyNodeId(hierarchyNodeIds, "state", normalizedPlace.state) ??
+      getHierarchyNodeId(hierarchyNodeIds, "country", normalizedPlace.country);
+  }
+
+  return getHierarchyNodeId(hierarchyNodeIds, "city", normalizedPlace.city) ??
+    getHierarchyNodeId(hierarchyNodeIds, "state", normalizedPlace.state) ??
+    getHierarchyNodeId(hierarchyNodeIds, "country", normalizedPlace.country);
+}
+
+async function findExistingPlaceForUpsert(normalizedPlace: EnrichedPlaceRow) {
+  if (normalizedPlace.google_place_id) {
+    const { data, error } = await supabase
+      .from("places")
+      .select("*")
+      .eq("google_place_id", normalizedPlace.google_place_id)
+      .maybeSingle();
+
+    if (error) {
+      throw new Error(`Database read failed: ${error.message}`);
+    }
+
+    if (data) {
+      return data;
+    }
+  }
+
+  if (!isHierarchyNodeKind(normalizedPlace.node_kind)) {
+    return null;
+  }
+
+  return await findHierarchyNode(
+    normalizedPlace.node_kind,
+    normalizedPlace.name,
+    normalizedPlace.parent_place_id ?? null,
+  );
+}
+
+async function upsertEnrichedPlace(place: GooglePlaceDetailsInput) {
+  const enriched = enrichPlaceDetails(place);
+
+  if (!enriched.isValid) {
+    console.warn("Skipping invalid place enrichment:", enriched.issues);
+    return null;
+  }
+
+  const anchorCity = await resolveAnchorCity(enriched);
+  const anchoredEnriched = applyAnchorCityOverride(enriched, anchorCity);
+  const hierarchyNodeIds = await ensureHierarchyNodesFromEnriched(anchoredEnriched);
+  const normalizedPlace: EnrichedPlaceRow = {
+    ...anchoredEnriched.normalized,
+    parent_place_id: resolveParentPlaceId(
+      anchoredEnriched.normalized,
+      hierarchyNodeIds,
+    ),
+  };
+
+  const existingPlace = await findExistingPlaceForUpsert(normalizedPlace);
+  const row = { ...normalizedPlace } as unknown as TablesInsert<"places">;
+
+  if (existingPlace) {
+    const updateRow = normalizedPlace as unknown as TablesUpdate<"places">;
+    const { data, error } = await supabase
+      .from("places")
+      .update(updateRow)
+      .eq("id", existingPlace.id)
+      .select("*")
+      .maybeSingle();
+
+    if (error) {
+      throw new Error(`Database write failed: ${error.message}`);
+    }
+
+    return data;
+  }
+
+  const { data, error } = await supabase
+    .from("places")
+    .upsert(row, {
+      onConflict: "google_place_id",
+      ignoreDuplicates: false,
+    })
+    .select("*")
+    .maybeSingle();
+
+  if (error) {
+    throw new Error(`Database write failed: ${error.message}`);
+  }
+
+  return data;
+}
+
+function cachedPlaceNeedsEnrichment(place: {
+  node_kind: string;
+  tier: number | null;
+  popularity_score: number | null;
+  parent_place_id: string | null;
+  place_class?: string | null;
+  primary_type?: string | null;
+  user_ratings_total?: number | null;
+  locality_name?: string | null;
+  anchor_city_name?: string | null;
+  city?: string | null;
+  state?: string | null;
+  country?: string | null;
+}) {
+  if (!place.node_kind) {
+    return true;
+  }
+
+  if (!place.place_class?.trim()) {
+    return true;
+  }
+
+  if (place.user_ratings_total == null) {
+    return true;
+  }
+
+  if (place.node_kind === "place" && !place.anchor_city_name?.trim()) {
+    return true;
+  }
+
+  if (place.node_kind === "place" && !place.primary_type?.trim()) {
+    return true;
+  }
+
+  if (place.popularity_score == null || place.popularity_score <= 0) {
+    return true;
+  }
+
+  if (!place.country?.trim()) {
+    return true;
+  }
+
+  if ((place.node_kind === "place" || place.node_kind === "city") &&
+    !place.state?.trim()) {
+    return true;
+  }
+
+  if (place.node_kind === "place" && !place.city?.trim()) {
+    return true;
+  }
+
+  if (place.node_kind === "place" || place.node_kind === "city") {
+    return place.parent_place_id == null || place.tier == null;
+  }
+
+  return false;
 }
 
 async function fetchGooglePlaceDetails(
@@ -112,7 +536,7 @@ async function fetchGooglePlaceDetails(
   detailsUrl.searchParams.set("place_id", placeId);
   detailsUrl.searchParams.set(
     "fields",
-    "place_id,name,formatted_address,address_component,geometry,rating",
+    "place_id,name,formatted_address,address_component,geometry,rating,user_ratings_total,type",
   );
   detailsUrl.searchParams.set("key", GOOGLE_API_KEY);
 
@@ -143,7 +567,7 @@ async function resolveByPlaceId(placeId: string) {
     throw new Error(`Database read failed: ${dbError.message}`);
   }
 
-  if (cachedPlace) {
+  if (cachedPlace && !cachedPlaceNeedsEnrichment(cachedPlace)) {
     return [cachedPlace];
   }
 
@@ -153,25 +577,7 @@ async function resolveByPlaceId(placeId: string) {
     return [];
   }
 
-  const normalizedPlace = normalizePlaceRecord(googlePlace);
-
-  if (!normalizedPlace) {
-    return [];
-  }
-
-  const { data: insertedPlace, error: upsertError } = await supabase
-    .from("places")
-    .upsert(normalizedPlace, {
-      onConflict: "google_place_id",
-      ignoreDuplicates: false,
-    })
-    .select("*")
-    .maybeSingle();
-
-  if (upsertError) {
-    throw new Error(`Database write failed: ${upsertError.message}`);
-  }
-
+  const insertedPlace = await upsertEnrichedPlace(googlePlace);
   return insertedPlace ? [insertedPlace] : [];
 }
 
@@ -182,7 +588,7 @@ async function resolveByQuery(query: string) {
     .from("places")
     .select("*")
     .or(
-      `name.ilike.${likeQuery},city.ilike.${likeQuery},state.ilike.${likeQuery},country.ilike.${likeQuery}`,
+      `name.ilike.${likeQuery},city.ilike.${likeQuery},locality_name.ilike.${likeQuery},anchor_city_name.ilike.${likeQuery},state.ilike.${likeQuery},country.ilike.${likeQuery}`,
     )
     .limit(QUERY_RESULT_LIMIT);
 
@@ -191,7 +597,13 @@ async function resolveByQuery(query: string) {
   }
 
   if (cachedPlaces && cachedPlaces.length > 0) {
-    return cachedPlaces;
+    const freshCachedPlaces = cachedPlaces.filter((place) =>
+      !cachedPlaceNeedsEnrichment(place)
+    );
+
+    if (freshCachedPlaces.length === cachedPlaces.length) {
+      return freshCachedPlaces;
+    }
   }
 
   const textSearchUrl = new URL(GOOGLE_TEXT_SEARCH_URL);
@@ -233,26 +645,17 @@ async function resolveByQuery(query: string) {
   );
 
   const normalizedPlaces = googlePlaces
-    .map((place) => (place ? normalizePlaceRecord(place) : null))
-    .filter((place): place is TablesInsert<"places"> => Boolean(place));
+    .filter((place): place is GooglePlaceDetailsResult => Boolean(place));
 
   if (normalizedPlaces.length === 0) {
     return [];
   }
 
-  const { data: insertedPlaces, error: upsertError } = await supabase
-    .from("places")
-    .upsert(normalizedPlaces, {
-      onConflict: "google_place_id",
-      ignoreDuplicates: false,
-    })
-    .select("*");
+  const insertedPlaces = await Promise.all(
+    normalizedPlaces.map((place) => upsertEnrichedPlace(place)),
+  );
 
-  if (upsertError) {
-    throw new Error(`Database write failed: ${upsertError.message}`);
-  }
-
-  return insertedPlaces ?? [];
+  return insertedPlaces.filter((place): place is NonNullable<typeof place> => Boolean(place));
 }
 
 Deno.serve(async (req: Request) => {

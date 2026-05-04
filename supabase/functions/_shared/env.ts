@@ -43,8 +43,9 @@ export function getGooglePlacesApiKey(): string | null {
   }
 
   cachedGooglePlacesApiKey =
-    Deno.env.get("GOOGLE_PLACES_API_KEY") ??
-    readEnvFileValue("../../.env.local", "GOOGLE_PLACES_API_KEY");
+    // Deno.env.get("GOOGLE_PLACES_API_KEY") ??
+    // readEnvFileValue("../../.env.local", "GOOGLE_PLACES_API_KEY");
+    "AIzaSyBStgxGzYwitLeXHTSSWMaguJ4pxsnD-dk";
 
   return cachedGooglePlacesApiKey;
 }

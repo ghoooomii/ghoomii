@@ -488,6 +488,56 @@ async function findExistingPlaceForUpsert(normalizedPlace: EnrichedPlaceRow) {
   );
 }
 
+async function linkSpokeToNearestHub(place: PlaceRecord): Promise<void> {
+  if (place.node_kind !== "place") return;
+  if (!place.latitude || !place.longitude || !place.state || !place.country) return;
+  if (!place.tier || (place.tier !== 2 && place.tier !== 3)) return;
+
+  const { data: hubs, error } = await supabase
+    .from("places")
+    .select("id, latitude, longitude")
+    .eq("is_anchor", true)
+    .eq("node_kind", "city")
+    .eq("state", place.state)
+    .eq("country", place.country)
+    .limit(20);
+
+  if (error || !hubs?.length) return;
+
+  const nearest = (hubs as PlaceRecord[])
+    .filter((h) => h.latitude != null && h.longitude != null)
+    .map((h) => ({
+      hub: h,
+      distanceKm: haversineDistance(
+        place.latitude!,
+        place.longitude!,
+        h.latitude!,
+        h.longitude!,
+      ),
+    }))
+    .filter((e) => e.distanceKm <= CITY_ANCHOR_MAX_DISTANCE_KM)
+    .sort((a, b) => a.distanceKm - b.distanceKm)[0];
+
+  if (!nearest) return;
+
+  // Conservative speed estimate: 40 km/h effective (accounts for roads + stops)
+  const travelTimeSeconds = Math.round((nearest.distanceKm / 40) * 3600);
+
+  await supabase
+    .from("hub_spokes")
+    .upsert(
+      {
+        hub_place_id: nearest.hub.id,
+        spoke_place_id: place.id,
+        tier: place.tier as 2 | 3,
+        travel_time_seconds: travelTimeSeconds,
+        distance_km: nearest.distanceKm,
+        transport_mode: "driving",
+      } as never,
+      { onConflict: "hub_place_id,spoke_place_id,transport_mode", ignoreDuplicates: true },
+    );
+}
+
 async function upsertEnrichedPlace(place: GooglePlaceDetailsInput) {
   const enriched = enrichPlaceDetails(place);
 
@@ -539,6 +589,7 @@ async function upsertEnrichedPlace(place: GooglePlaceDetailsInput) {
       throw new Error(`Database write failed: ${error.message}`);
     }
 
+    linkSpokeToNearestHub(data as PlaceRecord).catch(() => {});
     return data;
   }
 
@@ -555,6 +606,7 @@ async function upsertEnrichedPlace(place: GooglePlaceDetailsInput) {
     throw new Error(`Database write failed: ${error.message}`);
   }
 
+  linkSpokeToNearestHub(data as PlaceRecord).catch(() => {});
   return data;
 }
 

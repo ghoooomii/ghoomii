@@ -1,4 +1,6 @@
 let cachedGooglePlacesApiKey: string | null | undefined;
+let cachedOpenAIApiKey: string | null | undefined;
+let cachedGroqApiKey: string | null | undefined;
 
 function readEnvFileValue(
   relativePath: string,
@@ -55,6 +57,50 @@ export function requireGooglePlacesApiKey(): string {
 
   if (!apiKey) {
     throw new Error("Missing GOOGLE_PLACES_API_KEY secret");
+  }
+
+  return apiKey;
+}
+
+export function getOpenAIApiKey(): string | null {
+  if (cachedOpenAIApiKey !== undefined) {
+    return cachedOpenAIApiKey;
+  }
+
+  cachedOpenAIApiKey =
+    Deno.env.get("OPENAI_API_KEY") ??
+    readEnvFileValue("../../.env.local", "OPENAI_API_KEY");
+
+  return cachedOpenAIApiKey;
+}
+
+export function requireOpenAIApiKey(): string {
+  const apiKey = getOpenAIApiKey();
+
+  if (!apiKey) {
+    throw new Error("Missing OPENAI_API_KEY secret");
+  }
+
+  return apiKey;
+}
+
+export function getGroqApiKey(): string | null {
+  if (cachedGroqApiKey !== undefined) {
+    return cachedGroqApiKey;
+  }
+
+  cachedGroqApiKey =
+    Deno.env.get("GROQ_API_KEY") ??
+    readEnvFileValue("../../.env.local", "GROQ_API_KEY");
+
+  return cachedGroqApiKey;
+}
+
+export function requireGroqApiKey(): string {
+  const apiKey = getGroqApiKey();
+
+  if (!apiKey) {
+    throw new Error("Missing GROQ_API_KEY secret");
   }
 
   return apiKey;

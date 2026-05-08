@@ -182,7 +182,8 @@ Deno.test("geographic parsing keeps micro-locality separate from anchor city", (
 
   assertEquals(labels.locality, "Kharal");
   assertEquals(labels.city, "Kullu");
-  assertEquals(labels.cityCandidates[0], "Kullu");
+  assertEquals(labels.citySource, "postal_town");
+  assertEquals(labels.cityCandidates[0]?.name, "Kullu");
 });
 
 Deno.test("administrative districts do not become city nodes by themselves", () => {
@@ -207,6 +208,7 @@ Deno.test("administrative districts do not become city nodes by themselves", () 
   });
 
   assertStrictEquals(result.normalized.node_kind, "place");
+  assertStrictEquals(result.normalized.place_class, "secondary_attraction");
   assertStrictEquals(result.normalized.tier, 3);
 });
 
@@ -227,7 +229,7 @@ Deno.test("fallback parsing populates geographic labels when address components 
   });
 
   assertEquals(result.geographicLabels.city, "St. Louis");
-  assertEquals(result.geographicLabels.locality, "Gateway Arch");
+  assertEquals(result.geographicLabels.locality, null);
   assertEquals(result.geographicLabels.state, "Missouri");
   assertEquals(result.geographicLabels.country, "United States");
   assertEquals(computePopularityScore({ rating: 4.5, user_ratings_total: 2000 }), 34);

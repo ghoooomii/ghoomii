@@ -1,5 +1,7 @@
 import type { TablesInsert } from "../../../types/database.types.ts";
 import {
+  type CityCandidate,
+  type CityCandidateSource,
   type GoogleAddressComponent,
   parseCityStateCountry,
 } from "./google_helper.ts";
@@ -166,6 +168,10 @@ export type EnrichedPlaceRow = Omit<TablesInsert<"places">, "location"> & {
   place_class: PlaceClass;
   primary_type: string | null;
   user_ratings_total: number;
+  locality_name: string | null;
+  anchor_city_name: string | null;
+  is_anchor: boolean;
+  anchor_source: "derived" | "manual" | null;
 };
 
 export type EnrichedPlaceDetails = {
@@ -175,7 +181,8 @@ export type EnrichedPlaceDetails = {
   geographicLabels: {
     locality: string | null;
     city: string | null;
-    cityCandidates: string[];
+    citySource: CityCandidateSource | null;
+    cityCandidates: CityCandidate[];
     state: string | null;
     country: string | null;
   };
@@ -572,6 +579,8 @@ export function enrichPlaceDetails(
       place_class: placeClass,
       primary_type: classification.primaryType,
       user_ratings_total: normalized.userRatingsTotal,
+      is_anchor: nodeKind === "city",
+      anchor_source: nodeKind === "city" ? "derived" : null,
     },
     hierarchy,
     parentRequirement,

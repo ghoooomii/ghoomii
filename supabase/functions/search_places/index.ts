@@ -5,6 +5,7 @@ import type {
 
 import { requireGooglePlacesApiKey } from "../_shared/env.ts";
 import { haversineDistance } from "../_shared/geo.ts";
+import type { CityCandidateSource } from "../_shared/google_helper.ts";
 import { errorResponse, jsonResponse } from "../_shared/http.ts";
 import {
   enrichPlaceDetails,
@@ -66,7 +67,36 @@ type CityAnchorSelection = {
   name: string;
   state: string | null;
   country: string | null;
+  isAnchor: boolean;
+  anchorSource: "derived" | "manual" | null;
 };
+
+type PlaceRecord = {
+  id: string;
+  name: string;
+  node_kind: string;
+  tier: number | null;
+  place_class?: string | null;
+  primary_type?: string | null;
+  parent_place_id: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  city?: string | null;
+  state?: string | null;
+  country?: string | null;
+  locality_name?: string | null;
+  anchor_city_name?: string | null;
+  user_ratings_total?: number | null;
+  popularity_score?: number | null;
+  google_place_id?: string | null;
+  is_anchor?: boolean | null;
+  anchor_source?: string | null;
+};
+
+const AUTO_ANCHOR_CANDIDATE_SOURCES = new Set<CityCandidateSource>([
+  "postal_town",
+  "locality",
+]);
 
 function normalizeQuery(value: unknown): string | null {
   if (typeof value !== "string") {
@@ -119,7 +149,7 @@ async function findHierarchyNode(
     throw new Error(`Database read failed: ${error.message}`);
   }
 
-  return data;
+  return data as PlaceRecord | null;
 }
 
 async function ensureHierarchyNode(
@@ -133,6 +163,35 @@ async function ensureHierarchyNode(
   );
 
   if (existingNode) {
+    if (
+      descriptor.nodeKind === "city" &&
+      existingNode.anchor_source === "manual" &&
+      existingNode.is_anchor === false
+    ) {
+      return null;
+    }
+
+    if (descriptor.nodeKind === "city" && existingNode.is_anchor !== true) {
+      const { data, error } = await supabase
+        .from("places")
+        .update({
+          is_anchor: true,
+          anchor_source: existingNode.anchor_source ?? "derived",
+          tier: 1,
+          place_class: "city_anchor",
+          anchor_city_name: existingNode.name,
+        } as unknown as TablesUpdate<"places">)
+        .eq("id", existingNode.id)
+        .select("*")
+        .maybeSingle();
+
+      if (error) {
+        throw new Error(`Database write failed: ${error.message}`);
+      }
+
+      return data ?? existingNode;
+    }
+
     return existingNode;
   }
 
@@ -146,6 +205,8 @@ async function ensureHierarchyNode(
     user_ratings_total: 0,
     locality_name: null,
     anchor_city_name: descriptor.nodeKind === "city" ? descriptor.name : null,
+    is_anchor: descriptor.nodeKind === "city",
+    anchor_source: descriptor.nodeKind === "city" ? "derived" : null,
     parent_place_id: parentPlaceId,
     latitude: null,
     longitude: null,
@@ -218,6 +279,7 @@ async function findNearestCityAnchor(enriched: EnrichedPlaceDetails) {
   const { data: candidateCities, error } = await supabase
     .from("places")
     .select("*")
+    .eq("is_anchor", true)
     .eq("node_kind", "city")
     .eq("state", normalized.state)
     .eq("country", normalized.country)
@@ -228,9 +290,9 @@ async function findNearestCityAnchor(enriched: EnrichedPlaceDetails) {
   }
 
   const desiredCandidates = enriched.geographicLabels.cityCandidates
-    .map((candidate) => candidate.trim().toLowerCase())
+    .map((candidate) => candidate.name.trim().toLowerCase())
     .filter(Boolean);
-  const exactCandidateMatch = candidateCities?.find((city) =>
+  const exactCandidateMatch = (candidateCities as PlaceRecord[] | null)?.find((city) =>
     desiredCandidates.includes(city.name.trim().toLowerCase())
   );
 
@@ -238,7 +300,7 @@ async function findNearestCityAnchor(enriched: EnrichedPlaceDetails) {
     return exactCandidateMatch;
   }
 
-  const geoCandidateCities = (candidateCities ?? []).filter((city) =>
+  const geoCandidateCities = ((candidateCities as PlaceRecord[] | null) ?? []).filter((city) =>
     city.latitude != null && city.longitude != null
   );
 
@@ -322,11 +384,15 @@ async function resolveAnchorCity(enriched: EnrichedPlaceDetails) {
       name: knownAnchorCity.name,
       state: knownAnchorCity.state,
       country: knownAnchorCity.country,
+      isAnchor: true,
+      anchorSource: (knownAnchorCity.anchor_source as "derived" | "manual" | null) ??
+        "derived",
     };
   }
 
-  const fallbackCandidate = enriched.geographicLabels.cityCandidates[0] ??
-    enriched.geographicLabels.city;
+  const fallbackCandidate = enriched.geographicLabels.cityCandidates.find((candidate) =>
+    AUTO_ANCHOR_CANDIDATE_SOURCES.has(candidate.source)
+  )?.name ?? null;
 
   if (!fallbackCandidate) {
     return null;
@@ -336,6 +402,8 @@ async function resolveAnchorCity(enriched: EnrichedPlaceDetails) {
     name: fallbackCandidate,
     state: enriched.normalized.state ?? null,
     country: enriched.normalized.country ?? null,
+    isAnchor: true,
+    anchorSource: "derived",
   };
 }
 
@@ -345,6 +413,9 @@ async function ensureHierarchyNodesFromEnriched(enriched: EnrichedPlaceDetails) 
 
   for (const descriptor of enriched.hierarchy) {
     const node = await ensureHierarchyNode(descriptor, parentPlaceId);
+    if (!node) {
+      continue;
+    }
     hierarchyNodeIds.set(
       `${descriptor.nodeKind}:${normalizeNodeName(descriptor.name)}`,
       node.id,
@@ -402,7 +473,7 @@ async function findExistingPlaceForUpsert(normalizedPlace: EnrichedPlaceRow) {
     }
 
     if (data) {
-      return data;
+      return data as PlaceRecord;
     }
   }
 
@@ -428,19 +499,35 @@ async function upsertEnrichedPlace(place: GooglePlaceDetailsInput) {
   const anchorCity = await resolveAnchorCity(enriched);
   const anchoredEnriched = applyAnchorCityOverride(enriched, anchorCity);
   const hierarchyNodeIds = await ensureHierarchyNodesFromEnriched(anchoredEnriched);
+  const isDerivedAnchor = anchoredEnriched.normalized.node_kind === "city";
   const normalizedPlace: EnrichedPlaceRow = {
     ...anchoredEnriched.normalized,
     parent_place_id: resolveParentPlaceId(
       anchoredEnriched.normalized,
       hierarchyNodeIds,
     ),
+    is_anchor: isDerivedAnchor,
+    anchor_source: isDerivedAnchor ? "derived" : null,
   };
 
   const existingPlace = await findExistingPlaceForUpsert(normalizedPlace);
   const row = { ...normalizedPlace } as unknown as TablesInsert<"places">;
 
   if (existingPlace) {
-    const updateRow = normalizedPlace as unknown as TablesUpdate<"places">;
+    const updateRow = {
+      ...normalizedPlace,
+      is_anchor: existingPlace.anchor_source === "manual"
+        ? existingPlace.is_anchor
+        : normalizedPlace.is_anchor,
+      anchor_source: existingPlace.anchor_source === "manual"
+        ? "manual"
+        : normalizedPlace.anchor_source,
+      tier: normalizedPlace.node_kind === "city"
+        ? existingPlace.anchor_source === "manual" && !existingPlace.is_anchor
+          ? null
+          : 1
+        : normalizedPlace.tier,
+    } as unknown as TablesUpdate<"places">;
     const { data, error } = await supabase
       .from("places")
       .update(updateRow)
@@ -481,6 +568,8 @@ function cachedPlaceNeedsEnrichment(place: {
   user_ratings_total?: number | null;
   locality_name?: string | null;
   anchor_city_name?: string | null;
+  is_anchor?: boolean | null;
+  anchor_source?: string | null;
   city?: string | null;
   state?: string | null;
   country?: string | null;
@@ -494,6 +583,10 @@ function cachedPlaceNeedsEnrichment(place: {
   }
 
   if (place.user_ratings_total == null) {
+    return true;
+  }
+
+  if (place.node_kind === "city" && place.is_anchor == null) {
     return true;
   }
 
@@ -520,6 +613,11 @@ function cachedPlaceNeedsEnrichment(place: {
 
   if (place.node_kind === "place" && !place.city?.trim()) {
     return true;
+  }
+
+  if (place.node_kind === "city" && place.anchor_source === "manual" &&
+    place.is_anchor === false) {
+    return false;
   }
 
   if (place.node_kind === "place" || place.node_kind === "city") {

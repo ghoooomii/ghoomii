@@ -7,9 +7,23 @@ export interface GoogleAddressComponent {
 export type GeographicLabels = {
   locality: string | null;
   city: string | null;
-  cityCandidates: string[];
+  citySource: CityCandidateSource | null;
+  cityCandidates: CityCandidate[];
   state: string | null;
   country: string | null;
+};
+
+export type CityCandidateSource =
+  | "postal_town"
+  | "locality"
+  | "admin_level_3"
+  | "formatted_broader_city"
+  | "district"
+  | "formatted_locality";
+
+export type CityCandidate = {
+  name: string;
+  source: CityCandidateSource;
 };
 
 export function extractAddressComponent(
@@ -20,12 +34,12 @@ export function extractAddressComponent(
   return match?.long_name ?? null;
 }
 
-function uniqueNonEmpty(values: Array<string | null | undefined>) {
+function uniqueCityCandidates(values: Array<CityCandidate | null>) {
   const seen = new Set<string>();
-  const result: string[] = [];
+  const result: CityCandidate[] = [];
 
   for (const value of values) {
-    const trimmed = value?.trim();
+    const trimmed = value?.name?.trim();
 
     if (!trimmed) {
       continue;
@@ -38,7 +52,10 @@ function uniqueNonEmpty(values: Array<string | null | undefined>) {
     }
 
     seen.add(normalized);
-    result.push(trimmed);
+    result.push({
+      name: trimmed,
+      source: value!.source,
+    });
   }
 
   return result;
@@ -119,18 +136,25 @@ export function parseCityStateCountry(
   const country = extractAddressComponent(components, "country");
   const fallback = parseFormattedAddress(formattedAddress, placeName);
 
-  const cityCandidates = uniqueNonEmpty([
-    postalTown,
-    localityFromComponents,
-    subDistrict,
-    fallback.broaderCity,
-    district,
-    fallback.locality,
+  const cityCandidates = uniqueCityCandidates([
+    postalTown ? { name: postalTown, source: "postal_town" } : null,
+    localityFromComponents
+      ? { name: localityFromComponents, source: "locality" }
+      : null,
+    subDistrict ? { name: subDistrict, source: "admin_level_3" } : null,
+    fallback.broaderCity
+      ? { name: fallback.broaderCity, source: "formatted_broader_city" }
+      : null,
+    district ? { name: district, source: "district" } : null,
+    fallback.locality
+      ? { name: fallback.locality, source: "formatted_locality" }
+      : null,
   ]);
 
   return {
     locality: locality ?? fallback.locality,
-    city: cityCandidates[0] ?? null,
+    city: cityCandidates[0]?.name ?? null,
+    citySource: cityCandidates[0]?.source ?? null,
     cityCandidates,
     state: state ?? fallback.state,
     country: country ?? fallback.country,

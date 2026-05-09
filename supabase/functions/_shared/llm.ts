@@ -6,6 +6,11 @@ export type LLMSpoke = {
   reason: string;
 };
 
+export type LLMHub = {
+  name: string;
+  reason: string;
+};
+
 type LLMMessage = {
   role: "system" | "user";
   content: string;
@@ -19,7 +24,7 @@ type OpenAICompatibleResponse = {
   }>;
 };
 
-const SYSTEM_PROMPT = `You are a travel intelligence agent for Ghoomii, a travel planning app.
+const SPOKES_SYSTEM_PROMPT = `You are a travel intelligence agent for Ghoomii, a travel planning app.
 
 Given a T1 hub city, identify the best places travelers should visit as day trips.
 
@@ -42,17 +47,48 @@ Traveler logic rules:
 Return ONLY a valid JSON object. No markdown, no explanation outside the JSON:
 {"places": [{"name": "string", "tier": 2, "reason": "string"}]}`;
 
-function buildUserMessage(hubName: string, country: string, state: string | null): string {
+const HUBS_SYSTEM_PROMPT = `You are a travel intelligence agent for Ghoomii, a travel planning app.
+
+Given a country or state, identify the major traveler destination cities (T1 hubs) — cities where travelers base themselves for multi-day stays.
+
+Include:
+- Cities with significant tourism infrastructure and attractions
+- Cities travelers fly into or use as a base for exploring the region
+- Both popular and emerging destinations worth a multi-day stay
+
+Exclude entirely:
+- Small towns and villages (day-trip destinations, not bases)
+- Purely administrative capitals with no tourism value
+- Transit-only hubs (airports, rail junctions) with no stay-worthy attractions
+- Suburbs or satellite cities of a major hub already in the list
+
+Aim for 5-15 cities depending on region size. For a small state, 5-8 is enough. For a large country, up to 15.
+
+Return ONLY a valid JSON object. No markdown, no explanation outside the JSON:
+{"cities": [{"name": "string", "reason": "string"}]}`;
+
+function buildSpokesUserMessage(hubName: string, country: string, state: string | null): string {
   const location = state ? `${hubName}, ${state}, ${country}` : `${hubName}, ${country}`;
   return `Hub city: ${location}\n\nList the best day-trip places near this hub. Return JSON.`;
 }
 
-function parseLLMResponse(content: string): LLMSpoke[] {
-  const cleaned = content.trim().replace(/^```json\s*/i, "").replace(/```\s*$/i, "").trim();
+function buildHubsUserMessage(
+  parentName: string,
+  parentKind: "country" | "state",
+  country: string,
+): string {
+  const location = parentKind === "state" ? `${parentName}, ${country}` : parentName;
+  return `Region: ${location} (${parentKind})\n\nList the major traveler destination cities in this region. Return JSON.`;
+}
 
+function cleanJson(content: string): string {
+  return content.trim().replace(/^```json\s*/i, "").replace(/```\s*$/i, "").trim();
+}
+
+function parseLLMResponse(content: string): LLMSpoke[] {
   let parsed: unknown;
   try {
-    parsed = JSON.parse(cleaned);
+    parsed = JSON.parse(cleanJson(content));
   } catch {
     throw new Error("LLM returned invalid JSON");
   }
@@ -85,12 +121,43 @@ function parseLLMResponse(content: string): LLMSpoke[] {
     .filter((item) => item.name.length > 0);
 }
 
-async function callOpenAICompatible(
+function parseLLMHubsResponse(content: string): LLMHub[] {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(cleanJson(content));
+  } catch {
+    throw new Error("LLM returned invalid JSON");
+  }
+
+  if (
+    typeof parsed !== "object" ||
+    parsed === null ||
+    !Array.isArray((parsed as Record<string, unknown>).cities)
+  ) {
+    throw new Error("LLM response missing 'cities' array");
+  }
+
+  const cities = (parsed as { cities: unknown[] }).cities;
+
+  return cities
+    .filter((item): item is { name: string; reason: string } => {
+      if (typeof item !== "object" || item === null) return false;
+      const p = item as Record<string, unknown>;
+      return typeof p.name === "string" && typeof p.reason === "string";
+    })
+    .map((item) => ({
+      name: item.name.trim(),
+      reason: item.reason.trim(),
+    }))
+    .filter((item) => item.name.length > 0);
+}
+
+async function callLLMContent(
   baseUrl: string,
   apiKey: string,
   model: string,
   messages: LLMMessage[],
-): Promise<LLMSpoke[]> {
+): Promise<string> {
   const res = await fetch(`${baseUrl}/chat/completions`, {
     method: "POST",
     headers: {
@@ -118,7 +185,27 @@ async function callOpenAICompatible(
     throw new Error("LLM returned empty content");
   }
 
+  return content;
+}
+
+async function callOpenAICompatible(
+  baseUrl: string,
+  apiKey: string,
+  model: string,
+  messages: LLMMessage[],
+): Promise<LLMSpoke[]> {
+  const content = await callLLMContent(baseUrl, apiKey, model, messages);
   return parseLLMResponse(content);
+}
+
+async function callOpenAICompatibleHubs(
+  baseUrl: string,
+  apiKey: string,
+  model: string,
+  messages: LLMMessage[],
+): Promise<LLMHub[]> {
+  const content = await callLLMContent(baseUrl, apiKey, model, messages);
+  return parseLLMHubsResponse(content);
 }
 
 export async function classifySpokes(
@@ -127,8 +214,8 @@ export async function classifySpokes(
   state: string | null,
 ): Promise<LLMSpoke[]> {
   const messages: LLMMessage[] = [
-    { role: "system", content: SYSTEM_PROMPT },
-    { role: "user", content: buildUserMessage(hubName, country, state) },
+    { role: "system", content: SPOKES_SYSTEM_PROMPT },
+    { role: "user", content: buildSpokesUserMessage(hubName, country, state) },
   ];
 
   const openAIKey = getOpenAIApiKey();
@@ -148,6 +235,43 @@ export async function classifySpokes(
   const groqKey = getGroqApiKey();
   if (groqKey) {
     return await callOpenAICompatible(
+      "https://api.groq.com/openai/v1",
+      groqKey,
+      "llama-3.3-70b-versatile",
+      messages,
+    );
+  }
+
+  throw new Error("No LLM API key available (OPENAI_API_KEY or GROQ_API_KEY required)");
+}
+
+export async function classifyHubs(
+  parentName: string,
+  parentKind: "country" | "state",
+  country: string,
+): Promise<LLMHub[]> {
+  const messages: LLMMessage[] = [
+    { role: "system", content: HUBS_SYSTEM_PROMPT },
+    { role: "user", content: buildHubsUserMessage(parentName, parentKind, country) },
+  ];
+
+  const openAIKey = getOpenAIApiKey();
+  if (openAIKey) {
+    try {
+      return await callOpenAICompatibleHubs(
+        "https://api.openai.com/v1",
+        openAIKey,
+        "gpt-4o-mini",
+        messages,
+      );
+    } catch (err) {
+      console.warn("OpenAI failed, falling back to Groq:", err instanceof Error ? err.message : err);
+    }
+  }
+
+  const groqKey = getGroqApiKey();
+  if (groqKey) {
+    return await callOpenAICompatibleHubs(
       "https://api.groq.com/openai/v1",
       groqKey,
       "llama-3.3-70b-versatile",

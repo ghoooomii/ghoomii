@@ -95,8 +95,8 @@ Output:
 
 Population strategy:
 - For each pair of T1 cities in the same country: call Google Distance Matrix
-- Store `travel_time_seconds`, `distance_km`, `transport_mode`
-- Only store pairs within a threshold (e.g., < 2000km driving) — beyond that assume flight
+- Store `travel_time_minutes`, `distance_km`, `transport_type`
+- Pre-filter pairs using PostGIS `ST_Distance` — only call Distance Matrix for pairs < 2000km apart. Do not use the JS `haversineDistance` fn for this.
 
 This can be a one-off admin script or a new Edge Function `hub_connections_populate` triggered after `region_discover` seeds new T1 cities.
 

@@ -398,3 +398,15 @@ entrypoint = "./functions/autocomplete/index.ts"
 enabled = true
 verify_jwt = false
 entrypoint = "./functions/region_populate/index.ts"
+[functions.region_discover]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/region_discover/index.ts"
+[functions.region_children]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/region_children/index.ts"
+[functions.hub_connections_populate]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/hub_connections_populate/index.ts"

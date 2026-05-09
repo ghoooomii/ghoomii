@@ -630,6 +630,11 @@ function cachedPlaceNeedsEnrichment(place: {
     return true;
   }
 
+  // country/state hierarchy nodes are inserted without ratings — don't re-enrich them
+  if (place.node_kind === "country" || place.node_kind === "state") {
+    return false;
+  }
+
   if (!place.place_class?.trim()) {
     return true;
   }
@@ -734,11 +739,34 @@ async function resolveByPlaceId(placeId: string) {
 async function resolveByQuery(query: string) {
   const likeQuery = buildLikeQuery(query);
 
+  // First: look for an exact geographic node (country/state/city) by name.
+  // This handles queries like "India" or "Himachal Pradesh" without returning
+  // every cached place that happens to be located in that region.
+  const { data: hierarchyMatch, error: hierarchyError } = await supabase
+    .from("places")
+    .select("*")
+    .in("node_kind", ["country", "state", "city"])
+    .ilike("name", likeQuery)
+    .limit(QUERY_RESULT_LIMIT);
+
+  if (hierarchyError) {
+    throw new Error(`Database read failed: ${hierarchyError.message}`);
+  }
+
+  if (hierarchyMatch && hierarchyMatch.length > 0) {
+    const fresh = hierarchyMatch.filter((p) => !cachedPlaceNeedsEnrichment(p));
+    if (fresh.length === hierarchyMatch.length) {
+      return fresh;
+    }
+  }
+
+  // Second: look for POIs/places by name or location labels.
   const { data: cachedPlaces, error: dbError } = await supabase
     .from("places")
     .select("*")
+    .eq("node_kind", "place")
     .or(
-      `name.ilike.${likeQuery},city.ilike.${likeQuery},locality_name.ilike.${likeQuery},anchor_city_name.ilike.${likeQuery},state.ilike.${likeQuery},country.ilike.${likeQuery}`,
+      `name.ilike.${likeQuery},city.ilike.${likeQuery},locality_name.ilike.${likeQuery},anchor_city_name.ilike.${likeQuery}`,
     )
     .limit(QUERY_RESULT_LIMIT);
 

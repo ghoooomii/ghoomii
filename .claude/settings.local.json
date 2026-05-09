@@ -1,0 +1,5 @@
+{
+  "skillOverrides": {
+    "doc-sync": "user-invocable-only"
+  }
+}

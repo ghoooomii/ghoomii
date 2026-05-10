@@ -1,0 +1,162 @@
+class ItineraryPlace {
+  final String id;
+  final String name;
+  final int tier;
+  final int travelTimeSeconds;
+  final double? distanceKm;
+
+  const ItineraryPlace({
+    required this.id,
+    required this.name,
+    required this.tier,
+    required this.travelTimeSeconds,
+    this.distanceKm,
+  });
+
+  factory ItineraryPlace.fromJson(Map<String, dynamic> json) => ItineraryPlace(
+        id: json['id'] as String,
+        name: json['name'] as String,
+        tier: json['tier'] as int,
+        travelTimeSeconds: json['travel_time_seconds'] as int,
+        distanceKm: (json['distance_km'] as num?)?.toDouble(),
+      );
+}
+
+class ItineraryDay {
+  final int day;
+  final bool isTransit;
+  final String hubId;
+  final String hubName;
+  final List<ItineraryPlace> places;
+
+  const ItineraryDay({
+    required this.day,
+    required this.isTransit,
+    required this.hubId,
+    required this.hubName,
+    required this.places,
+  });
+
+  factory ItineraryDay.fromJson(Map<String, dynamic> json) {
+    final hub = json['hub'] as Map<String, dynamic>;
+    return ItineraryDay(
+      day: json['day'] as int,
+      isTransit: json['is_transit'] as bool,
+      hubId: hub['id'] as String,
+      hubName: hub['name'] as String,
+      places: ((json['places'] as List?) ?? [])
+          .map((p) => ItineraryPlace.fromJson(p as Map<String, dynamic>))
+          .toList(),
+    );
+  }
+}
+
+class UnscheduledPlace {
+  final String id;
+  final String name;
+  final String reason;
+
+  const UnscheduledPlace({
+    required this.id,
+    required this.name,
+    required this.reason,
+  });
+
+  factory UnscheduledPlace.fromJson(Map<String, dynamic> json) => UnscheduledPlace(
+        id: json['id'] as String,
+        name: json['name'] as String,
+        reason: json['reason'] as String,
+      );
+}
+
+class TripItinerary {
+  final List<ItineraryDay> days;
+  final List<UnscheduledPlace> unscheduled;
+
+  const TripItinerary({required this.days, required this.unscheduled});
+
+  factory TripItinerary.fromJson(Map<String, dynamic> json) => TripItinerary(
+        days: ((json['days'] as List?) ?? [])
+            .map((d) => ItineraryDay.fromJson(d as Map<String, dynamic>))
+            .toList(),
+        unscheduled: ((json['unscheduled'] as List?) ?? [])
+            .map((u) => UnscheduledPlace.fromJson(u as Map<String, dynamic>))
+            .toList(),
+      );
+}
+
+class PlaceChild {
+  final String id;
+  final String name;
+  final String nodeKind;
+
+  const PlaceChild({required this.id, required this.name, required this.nodeKind});
+
+  factory PlaceChild.fromJson(Map<String, dynamic> json) => PlaceChild(
+        id: json['id'] as String,
+        name: json['name'] as String,
+        nodeKind: json['node_kind'] as String,
+      );
+}
+
+class ItineraryScreenArgs {
+  final String rootPlaceId;
+  final String startPlaceId;
+  final String rootPlaceName;
+  final int days;
+  final List<String> includeIds;
+  final List<String> excludeIds;
+  final TripItinerary itinerary;
+
+  const ItineraryScreenArgs({
+    required this.rootPlaceId,
+    required this.startPlaceId,
+    required this.rootPlaceName,
+    required this.days,
+    required this.includeIds,
+    required this.excludeIds,
+    required this.itinerary,
+  });
+
+  ItineraryScreenArgs copyWith({
+    String? rootPlaceId,
+    String? startPlaceId,
+    String? rootPlaceName,
+    int? days,
+    List<String>? includeIds,
+    List<String>? excludeIds,
+    TripItinerary? itinerary,
+  }) =>
+      ItineraryScreenArgs(
+        rootPlaceId: rootPlaceId ?? this.rootPlaceId,
+        startPlaceId: startPlaceId ?? this.startPlaceId,
+        rootPlaceName: rootPlaceName ?? this.rootPlaceName,
+        days: days ?? this.days,
+        includeIds: includeIds ?? this.includeIds,
+        excludeIds: excludeIds ?? this.excludeIds,
+        itinerary: itinerary ?? this.itinerary,
+      );
+}
+
+class PlaceScopeArgs {
+  final String parentPlaceId;
+  final String parentName;
+  final String nodeKind;
+  final List<String> includeIds;
+  final List<String> excludeIds;
+
+  const PlaceScopeArgs({
+    required this.parentPlaceId,
+    required this.parentName,
+    required this.nodeKind,
+    required this.includeIds,
+    required this.excludeIds,
+  });
+}
+
+class PlaceScopeResult {
+  final List<String> includeIds;
+  final List<String> excludeIds;
+
+  const PlaceScopeResult({required this.includeIds, required this.excludeIds});
+}

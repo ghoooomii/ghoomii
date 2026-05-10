@@ -37,6 +37,8 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
       final itinerary = await TripService.generateItinerary(
         rootPlaceId: _args.rootPlaceId,
         startPlaceId: _args.startPlaceId,
+        startLatitude: _args.startLatitude,
+        startLongitude: _args.startLongitude,
         days: _args.days,
         includeIds: _args.includeIds,
         excludeIds: _args.excludeIds,
@@ -262,6 +264,27 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
             shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(AppRadius.btn)),
           ),
+          if (isExpanded && day.tip != null)
+            Padding(
+              padding: const EdgeInsets.only(left: 16, right: 16, bottom: 8),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(Icons.lightbulb_outline,
+                      size: 14, color: AppColors.textMuted),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      day.tip!,
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                            color: AppColors.textMuted,
+                            fontStyle: FontStyle.italic,
+                          ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           if (isExpanded && day.places.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(left: 16, right: 16, bottom: 16),
@@ -317,7 +340,7 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
             ),
           if (isExpanded && day.places.isEmpty)
             Padding(
-              padding: const EdgeInsets.only(left: 16, right: 16, bottom: 16),
+              padding: const EdgeInsets.only(left: 16, right: 16, bottom: 8),
               child: Text(
                 'No places scheduled for this day.',
                 style: Theme.of(context)
@@ -326,6 +349,41 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
                     ?.copyWith(color: AppColors.textMuted),
               ),
             ),
+          if (isExpanded)
+            _buildReturnToBaseRow(day.hubName),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildReturnToBaseRow(String hubName) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+      child: Row(
+        children: [
+          const Icon(Icons.bed_outlined, size: 18, color: AppColors.textMuted),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Return to $hubName',
+                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                        fontWeight: FontWeight.w500,
+                        color: AppColors.textMuted,
+                      ),
+                ),
+                Text(
+                  'End of Day · Rest & Recharge',
+                  style: Theme.of(context)
+                      .textTheme
+                      .labelLarge
+                      ?.copyWith(color: AppColors.textMuted),
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );

@@ -1,14 +1,16 @@
 import { haversineDistance } from "../_shared/geo.ts";
-import type { HubPlace } from "./scope_walker.ts";
 import type { SpokeEntry } from "./direction_clusterer.ts";
 
-export function orderByNearestNeighbor(hub: HubPlace, spokes: SpokeEntry[]): SpokeEntry[] {
+export function orderByNearestNeighbor(
+  origin: { latitude: number | null; longitude: number | null },
+  spokes: SpokeEntry[],
+): SpokeEntry[] {
   if (spokes.length === 0) return [];
 
   const result: SpokeEntry[] = [];
   const remaining = [...spokes];
-  let curLat = hub.latitude;
-  let curLon = hub.longitude;
+  let curLat = origin.latitude;
+  let curLon = origin.longitude;
 
   while (remaining.length > 0) {
     let bestIdx = 0;

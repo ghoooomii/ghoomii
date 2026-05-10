@@ -8,18 +8,26 @@ import '../models/trip_models.dart';
 class TripService {
   static Future<TripItinerary> generateItinerary({
     required String rootPlaceId,
-    required String startPlaceId,
+    String? startPlaceId,
+    double? startLatitude,
+    double? startLongitude,
     required int days,
     List<String> includeIds = const [],
     List<String> excludeIds = const [],
   }) async {
+    assert(
+      (startPlaceId != null) || (startLatitude != null && startLongitude != null),
+      'Provide startPlaceId or startLatitude + startLongitude',
+    );
     final res = await http.post(
       Uri.parse(ApiConfig.tripGenerate),
       headers: {'Content-Type': 'application/json'},
       body: jsonEncode({
         'root_place_id': rootPlaceId,
-        'start_place_id': startPlaceId,
         'days': days,
+        if (startPlaceId != null) 'start_place_id': startPlaceId,
+        if (startLatitude != null) 'start_latitude': startLatitude,
+        if (startLongitude != null) 'start_longitude': startLongitude,
         if (includeIds.isNotEmpty) 'include_place_ids': includeIds,
         if (excludeIds.isNotEmpty) 'exclude_place_ids': excludeIds,
       }),

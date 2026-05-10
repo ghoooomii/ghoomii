@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/theme/app_colors.dart';
@@ -10,6 +11,8 @@ import '../../services/location_service.dart';
 import '../../services/trip_service.dart';
 import '../../shared/widgets/buttons.dart';
 import '../../shared/widgets/simulated_map.dart';
+
+enum _StartMode { place, gps }
 
 class TripSetupScreen extends StatefulWidget {
   final Map<String, dynamic> place;
@@ -23,13 +26,18 @@ class TripSetupScreen extends StatefulWidget {
 class _TripSetupScreenState extends State<TripSetupScreen> {
   int _days = 5;
   late final TextEditingController _startController;
-  late String _startPlaceId;
+
+  _StartMode _startMode = _StartMode.place;
+  String _startPlaceId = '';
+  double? _startLatitude;
+  double? _startLongitude;
 
   List<Map<String, dynamic>> _suggestions = [];
   Timer? _debounce;
   bool _showSuggestions = false;
 
   bool _isLoading = false;
+  bool _isLocating = false;
   String? _error;
 
   @override
@@ -47,6 +55,14 @@ class _TripSetupScreenState extends State<TripSetupScreen> {
   }
 
   void _onStartChanged(String text) {
+    if (_startMode == _StartMode.gps) {
+      setState(() {
+        _startMode = _StartMode.place;
+        _startLatitude = null;
+        _startLongitude = null;
+        _startPlaceId = '';
+      });
+    }
     _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 300), () => _searchStart(text));
   }
@@ -60,7 +76,7 @@ class _TripSetupScreenState extends State<TripSetupScreen> {
       return;
     }
     try {
-      final results = await LocationService.autocomplete(query);
+      final results = await LocationService.autocompleteStart(query);
       if (!mounted) return;
       setState(() {
         _suggestions = results;
@@ -86,12 +102,66 @@ class _TripSetupScreenState extends State<TripSetupScreen> {
       setState(() {
         _startController.text = results[0]['name']?.toString() ?? '';
         _startPlaceId = results[0]['id']?.toString() ?? '';
+        _startMode = _StartMode.place;
+        _startLatitude = null;
+        _startLongitude = null;
       });
     } catch (_) {}
   }
 
+  Future<void> _useCurrentLocation() async {
+    setState(() {
+      _isLocating = true;
+      _error = null;
+    });
+    try {
+      final permission = await Geolocator.checkPermission();
+      LocationPermission resolved = permission;
+      if (permission == LocationPermission.denied) {
+        resolved = await Geolocator.requestPermission();
+      }
+      if (resolved == LocationPermission.denied || resolved == LocationPermission.deniedForever) {
+        if (!mounted) return;
+        setState(() => _error = 'Location permission denied. Please enable it in settings.');
+        return;
+      }
+
+      final pos = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(accuracy: LocationAccuracy.high),
+      );
+      if (!mounted) return;
+      setState(() {
+        _startMode = _StartMode.gps;
+        _startLatitude = pos.latitude;
+        _startLongitude = pos.longitude;
+        _startPlaceId = '';
+        _startController.text = 'Current location';
+        _suggestions = [];
+        _showSuggestions = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _error = 'Could not get location. Please try again.');
+    } finally {
+      if (mounted) setState(() => _isLocating = false);
+    }
+  }
+
+  void _clearGps() {
+    setState(() {
+      _startMode = _StartMode.place;
+      _startLatitude = null;
+      _startLongitude = null;
+      _startPlaceId = '';
+      _startController.text = '';
+    });
+  }
+
   Future<void> _generate() async {
-    if (_startPlaceId.isEmpty) {
+    final hasPlace = _startMode == _StartMode.place && _startPlaceId.isNotEmpty;
+    final hasGps = _startMode == _StartMode.gps && _startLatitude != null && _startLongitude != null;
+
+    if (!hasPlace && !hasGps) {
       setState(() => _error = 'Please select a valid start location.');
       return;
     }
@@ -102,7 +172,9 @@ class _TripSetupScreenState extends State<TripSetupScreen> {
     try {
       final itinerary = await TripService.generateItinerary(
         rootPlaceId: widget.place['id']?.toString() ?? '',
-        startPlaceId: _startPlaceId,
+        startPlaceId: hasPlace ? _startPlaceId : null,
+        startLatitude: hasGps ? _startLatitude : null,
+        startLongitude: hasGps ? _startLongitude : null,
         days: _days,
       );
       if (!mounted) return;
@@ -110,7 +182,9 @@ class _TripSetupScreenState extends State<TripSetupScreen> {
         'itinerary',
         extra: ItineraryScreenArgs(
           rootPlaceId: widget.place['id']?.toString() ?? '',
-          startPlaceId: _startPlaceId,
+          startPlaceId: hasPlace ? _startPlaceId : null,
+          startLatitude: hasGps ? _startLatitude : null,
+          startLongitude: hasGps ? _startLongitude : null,
           rootPlaceName: widget.place['name']?.toString() ?? '',
           days: _days,
           includeIds: const [],
@@ -216,7 +290,7 @@ class _TripSetupScreenState extends State<TripSetupScreen> {
             ),
             const SizedBox(height: 16),
 
-            // Start location with autocomplete
+            // Start location
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -226,14 +300,68 @@ class _TripSetupScreenState extends State<TripSetupScreen> {
                         .labelLarge
                         ?.copyWith(fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
                 const SizedBox(height: 6),
+
+                // "Use current location" row
+                InkWell(
+                  onTap: _isLocating ? null : (_startMode == _StartMode.gps ? _clearGps : _useCurrentLocation),
+                  borderRadius: BorderRadius.circular(AppRadius.btn),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: _startMode == _StartMode.gps ? AppColors.addBg : AppColors.surface,
+                      borderRadius: BorderRadius.circular(AppRadius.btn),
+                      border: Border.all(
+                        color: _startMode == _StartMode.gps ? AppColors.primary : AppColors.border,
+                        width: 1.5,
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          _startMode == _StartMode.gps ? Icons.gps_fixed : Icons.gps_not_fixed,
+                          size: 18,
+                          color: AppColors.primary,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: _isLocating
+                              ? const Text('Getting location…')
+                              : Text(
+                                  _startMode == _StartMode.gps
+                                      ? 'Using current location — tap to clear'
+                                      : 'Use current location',
+                                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                                        color: _startMode == _StartMode.gps
+                                            ? AppColors.primary
+                                            : AppColors.textMuted,
+                                      ),
+                                ),
+                        ),
+                        if (_isLocating)
+                          const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 8),
+
+                // Search field (disabled when GPS is active)
                 TextField(
                   controller: _startController,
                   onChanged: _onStartChanged,
+                  readOnly: _startMode == _StartMode.gps,
                   decoration: InputDecoration(
-                    hintText: 'Where does your trip start?',
-                    prefixIcon: const Icon(Icons.my_location, color: AppColors.primary),
+                    hintText: 'Or search a hotel, city, landmark…',
+                    prefixIcon: const Icon(Icons.search, color: AppColors.primary),
                     filled: true,
-                    fillColor: AppColors.surface,
+                    fillColor: _startMode == _StartMode.gps
+                        ? AppColors.surface.withValues(alpha: 0.5)
+                        : AppColors.surface,
                     contentPadding:
                         const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                     border: OutlineInputBorder(
@@ -250,6 +378,7 @@ class _TripSetupScreenState extends State<TripSetupScreen> {
                     ),
                   ),
                 ),
+
                 if (_showSuggestions && _suggestions.isNotEmpty)
                   Container(
                     margin: const EdgeInsets.only(top: 4),

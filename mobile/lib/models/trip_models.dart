@@ -28,6 +28,7 @@ class ItineraryDay {
   final String hubId;
   final String hubName;
   final List<ItineraryPlace> places;
+  final String? tip;
 
   const ItineraryDay({
     required this.day,
@@ -35,6 +36,7 @@ class ItineraryDay {
     required this.hubId,
     required this.hubName,
     required this.places,
+    this.tip,
   });
 
   factory ItineraryDay.fromJson(Map<String, dynamic> json) {
@@ -47,6 +49,7 @@ class ItineraryDay {
       places: ((json['places'] as List?) ?? [])
           .map((p) => ItineraryPlace.fromJson(p as Map<String, dynamic>))
           .toList(),
+      tip: json['tip'] as String?,
     );
   }
 }
@@ -101,7 +104,9 @@ class PlaceChild {
 
 class ItineraryScreenArgs {
   final String rootPlaceId;
-  final String startPlaceId;
+  final String? startPlaceId;
+  final double? startLatitude;
+  final double? startLongitude;
   final String rootPlaceName;
   final int days;
   final List<String> includeIds;
@@ -110,7 +115,9 @@ class ItineraryScreenArgs {
 
   const ItineraryScreenArgs({
     required this.rootPlaceId,
-    required this.startPlaceId,
+    this.startPlaceId,
+    this.startLatitude,
+    this.startLongitude,
     required this.rootPlaceName,
     required this.days,
     required this.includeIds,
@@ -121,6 +128,8 @@ class ItineraryScreenArgs {
   ItineraryScreenArgs copyWith({
     String? rootPlaceId,
     String? startPlaceId,
+    double? startLatitude,
+    double? startLongitude,
     String? rootPlaceName,
     int? days,
     List<String>? includeIds,
@@ -130,6 +139,8 @@ class ItineraryScreenArgs {
       ItineraryScreenArgs(
         rootPlaceId: rootPlaceId ?? this.rootPlaceId,
         startPlaceId: startPlaceId ?? this.startPlaceId,
+        startLatitude: startLatitude ?? this.startLatitude,
+        startLongitude: startLongitude ?? this.startLongitude,
         rootPlaceName: rootPlaceName ?? this.rootPlaceName,
         days: days ?? this.days,
         includeIds: includeIds ?? this.includeIds,

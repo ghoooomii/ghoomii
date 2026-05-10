@@ -16,13 +16,15 @@ export type DayEntry = {
     tier: number;
     travel_time_seconds: number;
     distance_km: number | null;
+    is_off_season?: boolean;
   }>;
+  tip?: string;
 };
 
 export type UnscheduledEntry = {
   id: string;
   name: string;
-  reason: "no_capacity" | "excluded" | "unreachable";
+  reason: "no_capacity" | "excluded" | "unreachable" | "closed";
 };
 
 export type AllocatorResult = {
@@ -30,8 +32,16 @@ export type AllocatorResult = {
   unscheduled: UnscheduledEntry[];
 };
 
-function spokeToPlace(s: SpokeEntry) {
-  return { id: s.id, name: s.name, tier: s.tier, travel_time_seconds: s.travel_time_seconds, distance_km: s.distance_km };
+function spokeToPlace(s: SpokeEntry, offSeasonIds: Set<string>) {
+  const entry: DayEntry["places"][number] = {
+    id: s.id,
+    name: s.name,
+    tier: s.tier,
+    travel_time_seconds: s.travel_time_seconds,
+    distance_km: s.distance_km,
+  };
+  if (offSeasonIds.has(s.id)) entry.is_off_season = true;
+  return entry;
 }
 
 export function allocateDays(params: {
@@ -39,26 +49,55 @@ export function allocateDays(params: {
   hubSpokes: Map<string, SpokeEntry[]>;
   interHubMinutes: Map<string, number>;
   days: number;
+  travelMonth: number | null;
   includeIds: Set<string>;
   excludeIds: Set<string>;
+  startLocation: { latitude: number; longitude: number } | null;
+  day1EntryFeeSeconds: number;
 }): AllocatorResult {
-  const { orderedHubs, hubSpokes, interHubMinutes, days, includeIds, excludeIds } = params;
+  const { orderedHubs, hubSpokes, interHubMinutes, days, travelMonth, includeIds, excludeIds, startLocation, day1EntryFeeSeconds } = params;
   const result: DayEntry[] = [];
   const unscheduled: UnscheduledEntry[] = [];
   const scheduledIds = new Set<string>();
   let dayIndex = 1;
   let done = false;
+  let day1EntryFeeApplied = false;
 
   for (let i = 0; i < orderedHubs.length; i++) {
     const hub = orderedHubs[i];
     const hubShape = { id: hub.id, name: hub.name, latitude: hub.latitude, longitude: hub.longitude };
 
-    const allSpokes = (hubSpokes.get(hub.id) ?? []).filter((s) => !excludeIds.has(s.id));
-    const forceSpokes = allSpokes.filter((s) => includeIds.has(s.id));
-    const normalSpokes = allSpokes.filter((s) => !includeIds.has(s.id));
+    const allSpokes: SpokeEntry[] = [];
+    const offSeasonIds = new Set<string>();
+
+    for (const s of (hubSpokes.get(hub.id) ?? [])) {
+      if (excludeIds.has(s.id)) continue;
+
+      // Hard close: manually disabled or LLM says physically inaccessible this month.
+      // Bypasses includeIds — a closed road cannot be forced open.
+      const isClosed = s.is_manually_closed || (
+        travelMonth !== null &&
+        s.closed_months.length > 0 &&
+        s.closed_months.includes(travelMonth)
+      );
+      if (isClosed) {
+        unscheduled.push({ id: s.id, name: s.name, reason: "closed" });
+        continue;
+      }
+
+      // Soft warn: not in best months but still accessible. Include with flag.
+      if (
+        travelMonth !== null &&
+        s.best_months.length > 0 &&
+        !s.best_months.includes(travelMonth)
+      ) {
+        offSeasonIds.add(s.id);
+      }
+
+      allSpokes.push(s);
+    }
 
     if (done) {
-      // Days exhausted — remaining spokes overflow to unscheduled
       for (const s of allSpokes) {
         if (!scheduledIds.has(s.id)) {
           unscheduled.push({ id: s.id, name: s.name, reason: "no_capacity" });
@@ -82,73 +121,62 @@ export function allocateDays(params: {
       }
     }
 
-    const { clusters, unreachable } = clusterByDirection(hub, normalSpokes);
+    // Pass all spokes (including forced) through direction clusterer so forced
+    // places land on their correct compass-day rather than always day 1.
+    const { clusters, unreachable } = clusterByDirection(hub, allSpokes);
 
     for (const s of unreachable) {
-      unscheduled.push({ id: s.id, name: s.name, reason: "unreachable" });
+      if (!includeIds.has(s.id)) {
+        unscheduled.push({ id: s.id, name: s.name, reason: "unreachable" });
+      }
+      // forced-unreachable (no coords): silently drop — can't place without location
     }
 
     const quadrantOrder: Array<"N" | "E" | "S" | "W"> = ["N", "E", "S", "W"];
-    let firstClusterDay = true;
 
     for (const q of quadrantOrder) {
       const cluster = clusters.get(q);
       if (!cluster || cluster.length === 0) continue;
 
-      const t2 = orderByNearestNeighbor(hub, cluster.filter((s) => s.tier === 2));
-      const t3 = orderByNearestNeighbor(hub, cluster.filter((s) => s.tier === 3));
+      const nnOrigin = (i === 0 && startLocation) ? startLocation : hub;
+      const t2 = orderByNearestNeighbor(nnOrigin, cluster.filter((s) => s.tier === 2));
+      // Chain T3 from where T2 ended to avoid backtracking to hub/hotel between tiers.
+      const t3Origin = t2.at(-1) ?? nnOrigin;
+      const t3 = orderByNearestNeighbor(t3Origin, cluster.filter((s) => s.tier === 3));
       const sortedCluster = [...t2, ...t3];
 
       if (done) {
         for (const s of sortedCluster) {
-          unscheduled.push({ id: s.id, name: s.name, reason: "no_capacity" });
+          if (!scheduledIds.has(s.id)) {
+            unscheduled.push({ id: s.id, name: s.name, reason: "no_capacity" });
+          }
         }
         continue;
       }
 
+      // Deduct entry fee from the first quadrant of Day 1 only.
       let budget = DAY_BUDGET_SECONDS;
+      if (i === 0 && !day1EntryFeeApplied) {
+        budget = Math.max(0, budget - day1EntryFeeSeconds);
+        day1EntryFeeApplied = true;
+      }
       const dayPlaces: SpokeEntry[] = [];
 
       for (const spoke of sortedCluster) {
-        if (budget - spoke.travel_time_seconds >= 0) {
+        if (scheduledIds.has(spoke.id)) continue; // dedup: place already scheduled from another hub
+        const isForced = includeIds.has(spoke.id);
+        if (isForced || budget - spoke.travel_time_seconds >= 0) {
           dayPlaces.push(spoke);
           scheduledIds.add(spoke.id);
-          budget -= spoke.travel_time_seconds;
+          if (!isForced) budget -= spoke.travel_time_seconds;
         } else {
           unscheduled.push({ id: spoke.id, name: spoke.name, reason: "no_capacity" });
         }
       }
 
-      if (firstClusterDay) {
-        for (const spoke of forceSpokes) {
-          dayPlaces.push(spoke);
-          scheduledIds.add(spoke.id);
-        }
-        firstClusterDay = false;
-      }
-
-      result.push({ day: dayIndex, is_transit: false, hub: hubShape, places: dayPlaces.map(spokeToPlace) });
+      result.push({ day: dayIndex, is_transit: false, hub: hubShape, places: dayPlaces.map((s) => spokeToPlace(s, offSeasonIds)) });
       dayIndex++;
       if (dayIndex > days) done = true;
-    }
-
-    // No normal clusters but force spokes exist — push a dedicated day
-    if (firstClusterDay && forceSpokes.length > 0) {
-      if (!done) {
-        const dayPlaces = forceSpokes.map((s) => { scheduledIds.add(s.id); return s; });
-        result.push({
-          day: dayIndex,
-          is_transit: false,
-          hub: hubShape,
-          places: dayPlaces.map(spokeToPlace),
-        });
-        dayIndex++;
-        if (dayIndex > days) done = true;
-      } else {
-        for (const s of forceSpokes) {
-          unscheduled.push({ id: s.id, name: s.name, reason: "no_capacity" });
-        }
-      }
     }
   }
 

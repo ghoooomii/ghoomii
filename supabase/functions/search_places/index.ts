@@ -760,30 +760,6 @@ async function resolveByQuery(query: string) {
     }
   }
 
-  // Second: look for POIs/places by name or location labels.
-  const { data: cachedPlaces, error: dbError } = await supabase
-    .from("places")
-    .select("*")
-    .eq("node_kind", "place")
-    .or(
-      `name.ilike.${likeQuery},city.ilike.${likeQuery},locality_name.ilike.${likeQuery},anchor_city_name.ilike.${likeQuery}`,
-    )
-    .limit(QUERY_RESULT_LIMIT);
-
-  if (dbError) {
-    throw new Error(`Database read failed: ${dbError.message}`);
-  }
-
-  if (cachedPlaces && cachedPlaces.length > 0) {
-    const freshCachedPlaces = cachedPlaces.filter((place) =>
-      !cachedPlaceNeedsEnrichment(place)
-    );
-
-    if (freshCachedPlaces.length === cachedPlaces.length) {
-      return freshCachedPlaces;
-    }
-  }
-
   const textSearchUrl = new URL(GOOGLE_TEXT_SEARCH_URL);
   textSearchUrl.searchParams.set("query", query);
   textSearchUrl.searchParams.set("key", GOOGLE_API_KEY);
@@ -833,7 +809,12 @@ async function resolveByQuery(query: string) {
     normalizedPlaces.map((place) => upsertEnrichedPlace(place)),
   );
 
-  return insertedPlaces.filter((place): place is NonNullable<typeof place> => Boolean(place));
+  const destinationPlaces = insertedPlaces.filter(
+    (place): place is NonNullable<typeof place> =>
+      Boolean(place) && (place as PlaceRecord).node_kind !== "place",
+  );
+
+  return destinationPlaces.slice(0, 1);
 }
 
 Deno.serve(async (req: Request) => {

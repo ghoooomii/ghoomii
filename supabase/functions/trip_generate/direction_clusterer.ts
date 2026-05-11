@@ -11,6 +11,9 @@ export type SpokeEntry = {
   distance_km: number | null;
   latitude: number | null;
   longitude: number | null;
+  best_months: number[];
+  closed_months: number[];
+  is_manually_closed: boolean;
 };
 
 export type ClusterResult = {

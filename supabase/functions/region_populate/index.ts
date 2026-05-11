@@ -388,7 +388,7 @@ function isSpokeEligible(enriched: ReturnType<typeof enrichPlaceDetails>): boole
   return true;
 }
 
-async function upsertSpokePlace(details: unknown): Promise<string | null> {
+async function upsertSpokePlace(details: unknown, bestMonths: number[], closedMonths: number[]): Promise<string | null> {
   const enriched = enrichPlaceDetails(details as Parameters<typeof enrichPlaceDetails>[0]);
 
   if (!isSpokeEligible(enriched)) {
@@ -398,7 +398,7 @@ async function upsertSpokePlace(details: unknown): Promise<string | null> {
 
   const { data, error } = await supabase
     .from("places")
-    .upsert(enriched.normalized as never, {
+    .upsert({ ...enriched.normalized, best_months: bestMonths, closed_months: closedMonths } as never, {
       onConflict: "google_place_id",
       ignoreDuplicates: false,
     })
@@ -505,7 +505,7 @@ Deno.serve(async (req: Request) => {
           const details = await fetchPlaceDetails(survivor.googleData.place_id);
           if (!details) return;
 
-          const spokeId = await upsertSpokePlace(details);
+          const spokeId = await upsertSpokePlace(details, survivor.llmSpoke.best_months, survivor.llmSpoke.closed_months);
           if (!spokeId) return;
 
           spokeRows.push({

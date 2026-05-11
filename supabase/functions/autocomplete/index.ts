@@ -23,10 +23,15 @@ Deno.serve(async (req: Request) => {
       return jsonResponse([]);
     }
 
+    const mode = url.searchParams.get("mode");
+    // mode=start: search all place types (hotels, landmarks, etc.) for trip start location.
+    // Default: restrict to regions (countries/states/cities) for root place selection.
+    const typeParam = mode === "start" ? "" : "&types=(regions)";
+
     const googleRes = await fetch(
       `${GOOGLE_AUTOCOMPLETE_URI}?input=${
         encodeURIComponent(query)
-      }&key=${GOOGLE_API_KEY}&components=country:in`,
+      }&key=${GOOGLE_API_KEY}${typeParam}&components=country:in`,
     );
 
     if (!googleRes.ok) {

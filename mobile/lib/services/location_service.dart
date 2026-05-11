@@ -17,6 +17,18 @@ class LocationService {
     return _decodeList(res.body);
   }
 
+  static Future<List<Map<String, dynamic>>> autocompleteStart(String query) async {
+    final res = await http.get(
+      Uri.parse("${ApiConfig.autocomplete}?q=$query&mode=start"),
+    );
+
+    if (res.statusCode != 200) {
+      throw Exception(_extractErrorMessage(res, 'Autocomplete failed'));
+    }
+
+    return _decodeList(res.body);
+  }
+
   static Future<List<Map<String, dynamic>>> searchPlaces({
     String? placeId,
     String? query,

@@ -4,6 +4,8 @@ export type LLMSpoke = {
   name: string;
   tier: 2 | 3;
   reason: string;
+  best_months: number[];
+  closed_months: number[];
 };
 
 export type LLMHub = {
@@ -44,8 +46,26 @@ Traveler logic rules:
 - A site 45 minutes away belongs to this hub regardless of which district it falls in
 - Aim for 8-12 places total, roughly 60% T2 and 40% T3
 
+For each place include two seasonal fields using month numbers (1=Jan … 12=Dec):
+
+closed_months: months when the place is PHYSICALLY INACCESSIBLE — road closed by government/snow,
+site shut for seasonal maintenance, ferry not running, etc. Travelers literally cannot go there.
+Use [] if always accessible. Examples:
+- Rohtang Pass (Himachal): closed by snow Nov–Apr → [11,12,1,2,3,4]
+- Chopta (Uttarakhand) trekking route: closed Dec–Mar → [12,1,2,3]
+- Year-round temples, markets, cities: []
+
+best_months: months when the place gives the BEST EXPERIENCE but is still open and visitable the
+rest of the year. Use [] if equally good year-round. Examples:
+- Goa beaches: best Oct–Mar, still open but rainy Jun–Sep → [10,11,12,1,2,3]
+- Valley of Flowers: blooms Jul–Sep only → [7,8,9]
+- Year-round forts, museums: []
+
+A place can appear in both if it's open year-round but far better in certain months.
+A place in closed_months should NOT also appear in best_months for those same months.
+
 Return ONLY a valid JSON object. No markdown, no explanation outside the JSON:
-{"places": [{"name": "string", "tier": 2, "reason": "string"}]}`;
+{"places": [{"name": "string", "tier": 2, "reason": "string", "best_months": [], "closed_months": []}]}`;
 
 const HUBS_SYSTEM_PROMPT = `You are a travel intelligence agent for Ghoomii, a travel planning app.
 
@@ -104,7 +124,7 @@ function parseLLMResponse(content: string): LLMSpoke[] {
   const places = (parsed as { places: unknown[] }).places;
 
   return places
-    .filter((item): item is { name: string; tier: number; reason: string } => {
+    .filter((item): item is { name: string; tier: number; reason: string; best_months?: unknown } => {
       if (typeof item !== "object" || item === null) return false;
       const p = item as Record<string, unknown>;
       return (
@@ -113,11 +133,19 @@ function parseLLMResponse(content: string): LLMSpoke[] {
         typeof p.reason === "string"
       );
     })
-    .map((item) => ({
-      name: item.name.trim(),
-      tier: item.tier as 2 | 3,
-      reason: item.reason.trim(),
-    }))
+    .map((item) => {
+      const parseMonths = (raw: unknown) =>
+        Array.isArray(raw)
+          ? raw.filter((m): m is number => Number.isInteger(m) && m >= 1 && m <= 12)
+          : [];
+      return {
+        name: item.name.trim(),
+        tier: item.tier as 2 | 3,
+        reason: item.reason.trim(),
+        best_months: parseMonths(item.best_months),
+        closed_months: parseMonths((item as Record<string, unknown>).closed_months),
+      };
+    })
     .filter((item) => item.name.length > 0);
 }
 
@@ -218,31 +246,31 @@ export async function classifySpokes(
     { role: "user", content: buildSpokesUserMessage(hubName, country, state) },
   ];
 
-  const openAIKey = getOpenAIApiKey();
-  if (openAIKey) {
+  const groqKey = getGroqApiKey();
+  if (groqKey) {
     try {
       return await callOpenAICompatible(
-        "https://api.openai.com/v1",
-        openAIKey,
-        "gpt-4o-mini",
+        "https://api.groq.com/openai/v1",
+        groqKey,
+        "llama-3.3-70b-versatile",
         messages,
       );
     } catch (err) {
-      console.warn("OpenAI failed, falling back to Groq:", err instanceof Error ? err.message : err);
+      console.warn("Groq failed, falling back to OpenAI:", err instanceof Error ? err.message : err);
     }
   }
 
-  const groqKey = getGroqApiKey();
-  if (groqKey) {
+  const openAIKey = getOpenAIApiKey();
+  if (openAIKey) {
     return await callOpenAICompatible(
-      "https://api.groq.com/openai/v1",
-      groqKey,
-      "llama-3.3-70b-versatile",
+      "https://api.openai.com/v1",
+      openAIKey,
+      "gpt-4o-mini",
       messages,
     );
   }
 
-  throw new Error("No LLM API key available (OPENAI_API_KEY or GROQ_API_KEY required)");
+  throw new Error("No LLM API key available (GROQ_API_KEY or OPENAI_API_KEY required)");
 }
 
 export async function classifyHubs(
@@ -255,29 +283,29 @@ export async function classifyHubs(
     { role: "user", content: buildHubsUserMessage(parentName, parentKind, country) },
   ];
 
-  const openAIKey = getOpenAIApiKey();
-  if (openAIKey) {
+  const groqKey = getGroqApiKey();
+  if (groqKey) {
     try {
       return await callOpenAICompatibleHubs(
-        "https://api.openai.com/v1",
-        openAIKey,
-        "gpt-4o-mini",
+        "https://api.groq.com/openai/v1",
+        groqKey,
+        "llama-3.3-70b-versatile",
         messages,
       );
     } catch (err) {
-      console.warn("OpenAI failed, falling back to Groq:", err instanceof Error ? err.message : err);
+      console.warn("Groq failed, falling back to OpenAI:", err instanceof Error ? err.message : err);
     }
   }
 
-  const groqKey = getGroqApiKey();
-  if (groqKey) {
+  const openAIKey = getOpenAIApiKey();
+  if (openAIKey) {
     return await callOpenAICompatibleHubs(
-      "https://api.groq.com/openai/v1",
-      groqKey,
-      "llama-3.3-70b-versatile",
+      "https://api.openai.com/v1",
+      openAIKey,
+      "gpt-4o-mini",
       messages,
     );
   }
 
-  throw new Error("No LLM API key available (OPENAI_API_KEY or GROQ_API_KEY required)");
+  throw new Error("No LLM API key available (GROQ_API_KEY or OPENAI_API_KEY required)");
 }

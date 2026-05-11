@@ -175,7 +175,7 @@ class LocationDetailsScreen extends StatelessWidget {
         child: CustomButton(
           text: 'Start Trip',
           onPressed: () {
-            print("Saving: ${place["name"]}");
+            context.pushNamed('plan', extra: Map<String, dynamic>.from(place));
           },
         ),
       ),

@@ -26,4 +26,8 @@ class ApiConfig {
   static String get placeDetails => '$baseUrl/place-details';
 
   static String get searchPlaces => '$baseUrl/search_places';
+
+  static String get tripGenerate => '$baseUrl/trip_generate';
+
+  static String get regionChildren => '$baseUrl/region_children';
 }

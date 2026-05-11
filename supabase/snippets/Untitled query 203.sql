@@ -1,1 +1,0 @@
-DELETE FROM hub_discovery_status WHERE parent_place_id = '04052d0e-3c50-4ee4-96c4-d180a483c4ba';

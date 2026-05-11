@@ -4,6 +4,8 @@ import 'package:mobile/features/location/location_search_screen.dart';
 // Feature screens
 import '../../features/home/home_screen.dart';
 import '../../features/plan/plan_trip_screen.dart';
+import '../../features/plan/place_scope_screen.dart';
+import '../../features/plan/add_place_screen.dart';
 import '../../features/itinerary/trip_itinerary_screen.dart';
 import '../../features/navigation/start_day_screen.dart';
 import '../../features/navigation/live_navigation_screen.dart';
@@ -14,6 +16,7 @@ import '../../features/memories/memories_screen.dart';
 import '../../features/profile/profile_screen.dart';
 import '../../features/summary/trip_summary_screen.dart';
 import '../../features/settings/settings_screen.dart';
+import '../../models/trip_models.dart';
 
 class AppRouter {
   AppRouter._();
@@ -34,12 +37,25 @@ class AppRouter {
       GoRoute(
         path: '/plan',
         name: 'plan',
-        builder: (context, state) => const PlanTripScreen(),
+        builder: (context, state) =>
+            TripSetupScreen(place: state.extra as Map<String, dynamic>),
       ),
       GoRoute(
         path: '/itinerary',
         name: 'itinerary',
-        builder: (context, state) => const TripItineraryScreen(),
+        builder: (context, state) =>
+            ItineraryScreen(args: state.extra as ItineraryScreenArgs),
+      ),
+      GoRoute(
+        path: '/place-scope',
+        name: 'place-scope',
+        builder: (context, state) =>
+            PlaceScopeScreen(args: state.extra as PlaceScopeArgs),
+      ),
+      GoRoute(
+        path: '/add-place',
+        name: 'add-place',
+        builder: (context, state) => const AddPlaceScreen(),
       ),
       GoRoute(
         path: '/start-day',

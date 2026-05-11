@@ -589,7 +589,7 @@ async function upsertEnrichedPlace(place: GooglePlaceDetailsInput) {
       throw new Error(`Database write failed: ${error.message}`);
     }
 
-    linkSpokeToNearestHub(data as PlaceRecord).catch(() => {});
+    await linkSpokeToNearestHub(data as PlaceRecord).catch(() => {});
     return data;
   }
 
@@ -606,7 +606,7 @@ async function upsertEnrichedPlace(place: GooglePlaceDetailsInput) {
     throw new Error(`Database write failed: ${error.message}`);
   }
 
-  linkSpokeToNearestHub(data as PlaceRecord).catch(() => {});
+  await linkSpokeToNearestHub(data as PlaceRecord).catch(() => {});
   return data;
 }
 
@@ -757,30 +757,6 @@ async function resolveByQuery(query: string) {
     const fresh = hierarchyMatch.filter((p) => !cachedPlaceNeedsEnrichment(p));
     if (fresh.length === hierarchyMatch.length) {
       return fresh;
-    }
-  }
-
-  // Second: look for POIs/places by name or location labels.
-  const { data: cachedPlaces, error: dbError } = await supabase
-    .from("places")
-    .select("*")
-    .eq("node_kind", "place")
-    .or(
-      `name.ilike.${likeQuery},city.ilike.${likeQuery},locality_name.ilike.${likeQuery},anchor_city_name.ilike.${likeQuery}`,
-    )
-    .limit(QUERY_RESULT_LIMIT);
-
-  if (dbError) {
-    throw new Error(`Database read failed: ${dbError.message}`);
-  }
-
-  if (cachedPlaces && cachedPlaces.length > 0) {
-    const freshCachedPlaces = cachedPlaces.filter((place) =>
-      !cachedPlaceNeedsEnrichment(place)
-    );
-
-    if (freshCachedPlaces.length === cachedPlaces.length) {
-      return freshCachedPlaces;
     }
   }
 

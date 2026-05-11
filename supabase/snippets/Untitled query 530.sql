@@ -1,2 +1,4 @@
-alter table places
-alter column tier drop not null;
+select id, name
+from places
+where node_kind = 'city'
+limit 5;

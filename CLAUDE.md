@@ -73,7 +73,7 @@ Required in `supabase/.env.local`:
 GOOGLE_PLACES_API_KEY=...
 SUPABASE_URL=...
 SUPABASE_ANON_KEY=...
-OPENAI_API_KEY=...       # primary LLM for region_populate
+OPENAI_API_KEY=...       # primary LLM — gpt-5.4-mini for classifySpokes, gpt-4o-mini for classifyHubs
 GROQ_API_KEY=...         # fallback LLM (llama-3.3-70b-versatile)
 ```
 
@@ -89,6 +89,7 @@ Also enable these APIs in Google Cloud Console:
 
 - Places API
 - Distance Matrix API (required for `region_populate` travel time validation)
+- Geocoding API (fallback resolution when Text Search returns no result)
 
 ## Architecture
 
@@ -142,8 +143,9 @@ LocationSearchScreen
 ```
 POST /functions/v1/region_populate  { hub_place_id, force_refresh? }
   → check hub_population_status (cache, TTL 90 days, 6hr cooldown on force_refresh)
-  → LLM (OpenAI gpt-4o-mini → Groq fallback) → candidate names + tiers
+  → LLM (OpenAI gpt-5.4-mini primary → Groq llama-3.3-70b fallback) → exhaustive place list + tiers (min 25, 150-200km radius)
   → Google Text Search → resolve to place_id + coords, filter excluded types
+  → Google Geocoding API fallback for places Text Search can't find
   → proximity dedup (500m radius)
   → Google Distance Matrix (batched 25, transit fallback for islands/ferries)
   → filter by max_travel_time_s (default 14400s = 4hr)
@@ -197,7 +199,7 @@ POST /functions/v1/trip_generate  { root_place_id, start_place_id, days, travel_
        8hr day budget (28800s); overflow → unscheduled[reason: "no_capacity"]
        include_place_ids bypass budget; exclude_place_ids skip + omit from unscheduled
   → return { days: [...], unscheduled: [...] }
-No external API calls. No DB writes.
+No external API calls. No DB writes. No LLM calls.
 ```
 
 ## Key Files
@@ -228,6 +230,7 @@ No external API calls. No DB writes.
 | `supabase/functions/trip_generate/direction_clusterer.ts`  | N/E/S/W compass cluster per hub                                                     |
 | `supabase/functions/trip_generate/nearest_neighbor.ts`     | Haversine NN ordering within cluster                                                |
 | `supabase/functions/trip_generate/day_allocator.ts`        | Day budget + transit injection                                                      |
+| `supabase/functions/trip_generate/llm_reorder.ts`          | ORPHANED — no longer imported; safe to delete                                       |
 | `supabase/functions/_shared/geo.ts`                        | `haversineDistance` + `bearingDeg`                                                  |
 | `supabase/functions/_shared/env.ts`                        | API key readers for Google, OpenAI, Groq                                            |
 | `types/database.types.ts`                                  | Generated TS types — regenerate after every migration                               |

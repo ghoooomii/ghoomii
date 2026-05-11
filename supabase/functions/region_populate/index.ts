@@ -9,6 +9,7 @@ const GOOGLE_API_KEY = requireGooglePlacesApiKey();
 const GOOGLE_TEXT_SEARCH_URL = "https://maps.googleapis.com/maps/api/place/textsearch/json";
 const GOOGLE_PLACE_DETAILS_URL = "https://maps.googleapis.com/maps/api/place/details/json";
 const GOOGLE_DISTANCE_MATRIX_URL = "https://maps.googleapis.com/maps/api/distancematrix/json";
+const GOOGLE_GEOCODING_URL = "https://maps.googleapis.com/maps/api/geocode/json";
 const DISTANCE_MATRIX_BATCH_SIZE = 25;
 const MIN_SPOKES_FOR_POPULATED = 5;
 const FORCE_REFRESH_COOLDOWN_MS = 6 * 60 * 60 * 1000;
@@ -260,6 +261,53 @@ async function resolveViaTextSearch(
   };
 }
 
+async function resolveViaGeocoding(
+  candidateName: string,
+  hubName: string,
+  state: string | null,
+  country: string | null,
+): Promise<TextSearchCandidate | null> {
+  const address = [candidateName, hubName, state, country].filter(Boolean).join(", ");
+
+  const url = new URL(GOOGLE_GEOCODING_URL);
+  url.searchParams.set("address", address);
+  url.searchParams.set("key", GOOGLE_API_KEY);
+
+  const res = await fetch(url);
+  if (!res.ok) return null;
+
+  const payload = await res.json() as {
+    results?: Array<{
+      place_id?: string;
+      formatted_address?: string;
+      types?: string[];
+      geometry?: { location?: { lat?: number; lng?: number } };
+    }>;
+    status?: string;
+  };
+
+  const result = payload.results?.[0];
+  if (!result?.place_id || !result.geometry?.location?.lat || !result.geometry?.location?.lng) {
+    return null;
+  }
+
+  const primaryType = result.types?.find((t) =>
+    !["point_of_interest", "establishment", "geocode"].includes(t)
+  );
+  if (primaryType && EXCLUDED_SPOKE_PRIMARY_TYPES.has(primaryType)) return null;
+
+  return {
+    place_id: result.place_id,
+    name: result.formatted_address?.split(",")[0]?.trim() ?? candidateName,
+    geometry: {
+      location: {
+        lat: result.geometry.location.lat!,
+        lng: result.geometry.location.lng!,
+      },
+    },
+  };
+}
+
 // Fix 5: deduplicate candidates within 500m of each other, keep first (LLM-ranked)
 function deduplicateCandidates(candidates: ResolvedCandidate[]): ResolvedCandidate[] {
   const kept: ResolvedCandidate[] = [];
@@ -460,11 +508,16 @@ Deno.serve(async (req: Request) => {
       await Promise.all(
         candidates.map(async (llmSpoke) => {
           try {
-            const googleData = await resolveViaTextSearch(llmSpoke.name, hub.name, hub.state);
-            if (!googleData) return null;
+            const googleData =
+              await resolveViaTextSearch(llmSpoke.name, hub.name, hub.state) ??
+              await resolveViaGeocoding(llmSpoke.name, hub.name, hub.state, hub.country);
+            if (!googleData) {
+              console.warn(`Could not resolve "${llmSpoke.name}" via Text Search or Geocoding`);
+              return null;
+            }
             return { llmSpoke, googleData };
           } catch (err) {
-            console.warn(`Text search failed for "${llmSpoke.name}":`, err instanceof Error ? err.message : err);
+            console.warn(`Resolution failed for "${llmSpoke.name}":`, err instanceof Error ? err.message : err);
             return null;
           }
         }),

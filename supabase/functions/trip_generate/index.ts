@@ -4,7 +4,6 @@ import { haversineDistance } from "../_shared/geo.ts";
 import { scopeWalk } from "./scope_walker.ts";
 import { sequenceHubs } from "./hub_sequencer.ts";
 import { allocateDays } from "./day_allocator.ts";
-import { reorderItinerary } from "./llm_reorder.ts";
 import type { SpokeEntry } from "./direction_clusterer.ts";
 
 type TripGenerateBody = {
@@ -16,7 +15,6 @@ type TripGenerateBody = {
   travel_month?: number;
   include_place_ids?: string[];
   exclude_place_ids?: string[];
-  skip_llm_reorder?: boolean;
 };
 
 Deno.serve(async (req: Request) => {
@@ -66,14 +64,9 @@ Deno.serve(async (req: Request) => {
         ? body.exclude_place_ids.filter((x) => typeof x === "string")
         : [],
     );
-    const skipLlmReorder = body.skip_llm_reorder === true;
 
     // Query 1+2: walk scope → T1 hub cities; fetch destination name in parallel
-    const [hubs, rootNameResult] = await Promise.all([
-      scopeWalk(rootPlaceId),
-      supabase.from("places").select("name").eq("id", rootPlaceId).maybeSingle(),
-    ]);
-    const destinationName = rootNameResult.data?.name ?? "";
+    const hubs = await scopeWalk(rootPlaceId);
 
     if (hubs.length === 0) {
       return jsonResponse({ days: [], unscheduled: [] });
@@ -240,12 +233,7 @@ Deno.serve(async (req: Request) => {
       day1EntryFeeSeconds,
     });
 
-    // LLM reorder pass: improves within-day ordering and adds a tip per sightseeing day
-    const reorderedDays = skipLlmReorder
-      ? allocated.days
-      : await reorderItinerary(allocated.days, destinationName);
-
-    return jsonResponse({ days: reorderedDays, unscheduled: allocated.unscheduled });
+    return jsonResponse({ days: allocated.days, unscheduled: allocated.unscheduled });
   } catch (err) {
     console.error("trip_generate failed:", err);
 

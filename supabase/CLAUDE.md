@@ -30,7 +30,7 @@ All Edge Functions run with `verify_jwt = false`.
 
 Env vars in `supabase/.env.local`:
 - `GOOGLE_PLACES_API_KEY`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`
-- `OPENAI_API_KEY` (primary LLM), `GROQ_API_KEY` (fallback)
+- `OPENAI_API_KEY` (primary — gpt-5.4-mini for spokes, gpt-4o-mini for hubs), `GROQ_API_KEY` (fallback)
 
 ```sh
 supabase functions serve --env-file supabase/.env.local
@@ -52,7 +52,9 @@ Tier semantics: T1 = hub city · T2 = hotspot · T3 = hidden gem
 
 - Both `hub_connections.travel_time_seconds` and `hub_spokes.travel_time_seconds` are **seconds** — all time values in the system are seconds.
 - `scope_walker` is read-only — never triggers `region_discover` or `region_populate`
-- `trip_generate` is read-only — no external API calls, no DB writes
+- `trip_generate` is read-only — no external API calls, no DB writes, no LLM calls
+- `llm_reorder.ts` is orphaned — no longer imported by `trip_generate`. Safe to delete.
+- `region_populate` uses Geocoding API as fallback when Text Search returns no result for a candidate
 - Run `supabase gen types typescript --local 2>/dev/null > types/database.types.ts` after every migration
 
 ## Schema Changes

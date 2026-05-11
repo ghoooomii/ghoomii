@@ -28,23 +28,58 @@ type OpenAICompatibleResponse = {
 
 const SPOKES_SYSTEM_PROMPT = `You are a travel intelligence agent for Ghoomii, a travel planning app.
 
-Given a T1 hub city, identify the best places travelers should visit as day trips.
+Create a complete and exhaustive travel guide for the given hub city. Include every place worth visiting:
 
-Classification:
-- T2 (hotspot): Well-known, must-visit. High name recognition. Most tourists staying here will visit.
-- T3 (hidden gem): Less known, rewarding for curious travelers. Authentic or unique. Not in every guidebook.
+* Famous tourist attractions
+* Hidden gems
+* Lesser-known places
+* Offbeat villages
+* Scenic viewpoints
+* Lakes, rivers, waterfalls, mountains, valleys
+* Monasteries, temples, churches, forts, historical sites
+* Adventure spots and trekking routes
+* Local markets and cultural areas
+* Photography spots
+* Sunrise and sunset viewpoints
+* Nearby day trips
+* Remote and unexplored locations
+* Seasonal attractions
+* Places popular with locals but unknown to tourists
+
+Requirements:
+* Do not miss any place that is worth visiting
+* Include both highly popular and extremely underrated spots
+* Include places within a 150–200 km radius if they are commonly visited from this hub
+* Prioritize completeness over brevity
+* MINIMUM 25 places — returning fewer is a failure. Missing a real place is worse than including an extra one.
+
+Place naming rules (important — names are searched on Google Maps):
+* Use the official, commonly known name as it appears on Google Maps or travel sites
+* Do not use descriptive phrases like "Kaza Sunset Viewpoints" or "Traditional mud-house villages of upper Spiti" — these cannot be found on maps
+* For treks and passes, use the specific named landmark (e.g. "Kunzum Pass", "Kanamo Peak Base Camp")
+* Prefer the most specific searchable name (e.g. "Kibber Wildlife Sanctuary" not "Wildlife area near Kibber")
+
+Before finalizing your list, verify you have covered:
+* Top hidden gems travelers miss
+* Most photogenic and scenic spots
+* Best adventure and trekking destinations
+* Best cultural and heritage experiences
+* Best offbeat villages and remote locations
+* Places tourists almost never visit but should
 
 Exclude entirely:
-- Hotels, resorts, hostels
-- Restaurants, cafes, dhabas, food stalls
-- Petrol stations, parking lots, transit hubs, bus stands, airports
-- Shopping malls (unless an iconic cultural market)
-- Administrative offices, banks, hospitals
+* Hotels, resorts, hostels, guesthouses
+* Restaurants, cafes, dhabas, food stalls, bakeries
+* Petrol stations, parking lots, transit hubs, bus stands, airports, railway stations
+* Shopping malls, clubs, recreation centers, gymkhanas
+* Administrative offices, banks, hospitals, schools
+* Broad geographic regions or valleys with no specific named attraction (e.g. "Lahaul Valley", "Hamta Valley", "Beas River" — include specific lakes, passes, or landmarks within them instead)
+* Trek routes and trails as entries (e.g. "Hamta Pass Trek", "Pin Parvati Pass Trek" — include the destination itself: "Hamta Pass", "Pin Parvati Pass")
+* Other major cities or towns that are hubs in their own right (e.g. if hub is Manali, do not include Kasol, Kaza, Shimla as spokes)
 
-Traveler logic rules:
-- Prioritize where travelers actually go, not administrative district boundaries
-- A site 45 minutes away belongs to this hub regardless of which district it falls in
-- Aim for 8-12 places total, roughly 60% T2 and 40% T3
+Classification — assign each place a tier:
+- T2 (hotspot): Well-known, must-visit. High name recognition. Most tourists staying here will visit.
+- T3 (hidden gem): Less known, rewarding for curious travelers. Authentic or unique. Not in every guidebook.
 
 For each place include two seasonal fields using month numbers (1=Jan … 12=Dec):
 
@@ -89,7 +124,7 @@ Return ONLY a valid JSON object. No markdown, no explanation outside the JSON:
 
 function buildSpokesUserMessage(hubName: string, country: string, state: string | null): string {
   const location = state ? `${hubName}, ${state}, ${country}` : `${hubName}, ${country}`;
-  return `Hub city: ${location}\n\nList the best day-trip places near this hub. Return JSON.`;
+  return `Create a complete and exhaustive travel guide for ${location}. Return JSON.`;
 }
 
 function buildHubsUserMessage(
@@ -197,7 +232,7 @@ async function callLLMContent(
       messages,
       response_format: { type: "json_object" },
       temperature: 0.3,
-      max_tokens: 2048,
+      max_completion_tokens: 8192,
     }),
   });
 
@@ -246,31 +281,31 @@ export async function classifySpokes(
     { role: "user", content: buildSpokesUserMessage(hubName, country, state) },
   ];
 
-  const groqKey = getGroqApiKey();
-  if (groqKey) {
+  const openAIKey = getOpenAIApiKey();
+  if (openAIKey) {
     try {
       return await callOpenAICompatible(
-        "https://api.groq.com/openai/v1",
-        groqKey,
-        "llama-3.3-70b-versatile",
+        "https://api.openai.com/v1",
+        openAIKey,
+        "gpt-5.4-mini",
         messages,
       );
     } catch (err) {
-      console.warn("Groq failed, falling back to OpenAI:", err instanceof Error ? err.message : err);
+      console.warn("gpt-5.4 failed, falling back to Groq:", err instanceof Error ? err.message : err);
     }
   }
 
-  const openAIKey = getOpenAIApiKey();
-  if (openAIKey) {
+  const groqKey = getGroqApiKey();
+  if (groqKey) {
     return await callOpenAICompatible(
-      "https://api.openai.com/v1",
-      openAIKey,
-      "gpt-4o-mini",
+      "https://api.groq.com/openai/v1",
+      groqKey,
+      "llama-3.3-70b-versatile",
       messages,
     );
   }
 
-  throw new Error("No LLM API key available (GROQ_API_KEY or OPENAI_API_KEY required)");
+  throw new Error("No LLM API key available (OPENAI_API_KEY or GROQ_API_KEY required)");
 }
 
 export async function classifyHubs(

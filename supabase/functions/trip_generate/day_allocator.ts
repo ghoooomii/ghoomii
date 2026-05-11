@@ -18,7 +18,6 @@ export type DayEntry = {
     distance_km: number | null;
     is_off_season?: boolean;
   }>;
-  tip?: string;
 };
 
 export type UnscheduledEntry = {

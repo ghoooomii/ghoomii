@@ -28,7 +28,6 @@ class ItineraryDay {
   final String hubId;
   final String hubName;
   final List<ItineraryPlace> places;
-  final String? tip;
 
   const ItineraryDay({
     required this.day,
@@ -36,7 +35,6 @@ class ItineraryDay {
     required this.hubId,
     required this.hubName,
     required this.places,
-    this.tip,
   });
 
   factory ItineraryDay.fromJson(Map<String, dynamic> json) {
@@ -49,7 +47,6 @@ class ItineraryDay {
       places: ((json['places'] as List?) ?? [])
           .map((p) => ItineraryPlace.fromJson(p as Map<String, dynamic>))
           .toList(),
-      tip: json['tip'] as String?,
     );
   }
 }

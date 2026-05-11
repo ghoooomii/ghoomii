@@ -1,0 +1,67 @@
+# CLAUDE.md — Supabase
+
+Active backend for Ghoomii. Supabase Postgres + Deno Edge Functions.
+
+## Live Flows
+
+1. **`search_places`** — user-triggered place lookup (Google Places → Postgres)
+2. **`region_populate`** — discovers T2/T3 spokes for a T1 hub (LLM + Google + Distance Matrix)
+3. **`region_discover`** — discovers T1 hub cities for a country/state (LLM + Google)
+4. **`region_children`** — fetches cached children; auto-triggers discovery if empty
+5. **`hub_connections_populate`** — T1→T1 travel times (PostGIS + Distance Matrix)
+6. **`trip_generate`** — day-by-day itinerary from seeded graph (read-only, no external APIs)
+
+See `agent_docs/edge_functions.md` for full request/response specs.
+
+## Directory Layout
+
+- `config.toml` — Edge Function registration, local project config
+- `migrations/` — schema evolution in order
+- `functions/` — Edge Functions + `_shared/` helpers
+- `tests/` — Deno unit tests for shared helpers only
+- `snippets/` — ad hoc SQL scratch files
+- `agent_docs/` — detailed docs: edge functions, schema, design decisions, dev workflow
+
+## Local Runtime
+
+Ports: `54321` API/Functions · `54322` Postgres · `54323` Studio · `54324` Inbucket
+
+All Edge Functions run with `verify_jwt = false`.
+
+Env vars in `supabase/.env.local`:
+- `GOOGLE_PLACES_API_KEY`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`
+- `OPENAI_API_KEY` (primary LLM), `GROQ_API_KEY` (fallback)
+
+```sh
+supabase functions serve --env-file supabase/.env.local
+```
+
+## Architecture
+
+Two graphs in the DB:
+
+**Geographic Hierarchy** (containment tree): `country → state → city → place`
+Encoded via `places.node_kind` + `places.parent_place_id`.
+
+**Traveler Orbit** (directed reachability): `T1 hub → T2/T3 spoke`
+Encoded in `hub_spokes`. Tier lives on the **relationship**, not the entity.
+
+Tier semantics: T1 = hub city · T2 = hotspot · T3 = hidden gem
+
+## Key Invariants
+
+- Both `hub_connections.travel_time_seconds` and `hub_spokes.travel_time_seconds` are **seconds** — all time values in the system are seconds.
+- `scope_walker` is read-only — never triggers `region_discover` or `region_populate`
+- `trip_generate` is read-only — no external API calls, no DB writes
+- Run `supabase gen types typescript --local 2>/dev/null > types/database.types.ts` after every migration
+
+## Schema Changes
+
+```sh
+supabase db reset
+supabase gen types typescript --local 2>/dev/null > types/database.types.ts
+```
+
+See `agent_docs/schema.md` for table definitions and full migrations list.
+See `agent_docs/design_decisions.md` for non-obvious design rationale.
+See `agent_docs/dev_workflow.md` for seeding commands and dev tips.

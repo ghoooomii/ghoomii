@@ -1,0 +1,4 @@
+interface:
+  display_name: "Ghoomii Supabase Backend"
+  short_description: "Edge function API and logic rules for Ghoomii"
+  default_prompt: "Use $ghoomii-supabase-backend to implement or update a Ghoomii Supabase Edge Function, including API shape, shared helpers, and database logic."

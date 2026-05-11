@@ -1,0 +1,33 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(curl *)",
+      "Bash(psql *)",
+      "PowerShell(supabase db *)",
+      "Bash(supabase db *)",
+      "Bash(supabase status *)",
+      "Bash(docker exec *)",
+      "Bash(python3 -c \"import sys,json;d=json.load\\(sys.stdin\\);print\\('days:',len\\(d['days']\\),'unscheduled:',len\\(d['unscheduled']\\)\\)\")",
+      "Skill(claude-md-improver)",
+      "Bash(flutter analyze *)",
+      "Bash(Get-ChildItem -Path \"C:\\\\Users\\\\XZNON\\\\ghoomii\\\\supabase\" -Recurse -Directory)",
+      "Bash(Select-Object -ExpandProperty FullName)",
+      "Bash(Sort-Object)",
+      "Bash(deno check *)",
+      "Bash(supabase functions *)",
+      "Bash(cmd *)",
+      "Bash(pkill -f \"supabase functions serve\")",
+      "Bash(python -m json.tool)",
+      "Bash(2>&1)",
+      "Bash(supabase gen *)",
+      "Bash(git add *)",
+      "Bash(git commit -m ' *)",
+      "Bash(git checkout *)",
+      "Bash(git merge *)",
+      "Bash(git push *)"
+    ]
+  },
+  "skillOverrides": {
+    "doc-sync": "user-invocable-only"
+  }
+}

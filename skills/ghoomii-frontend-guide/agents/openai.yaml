@@ -1,0 +1,4 @@
+interface:
+  display_name: "Ghoomii Frontend Guide"
+  short_description: "Style, API, and flow rules for Ghoomii"
+  default_prompt: "Use $ghoomii-frontend-guide to implement or update a Ghoomii Flutter screen using the app's styling, API, and navigation patterns."

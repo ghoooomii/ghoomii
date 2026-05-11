@@ -39,7 +39,7 @@ class _AddPlaceScreenState extends State<AddPlaceScreen> {
       return;
     }
     try {
-      final results = await LocationService.autocomplete(query);
+      final results = await LocationService.autocompleteStart(query);
       if (!mounted) return;
       setState(() => _suggestions = results);
     } catch (_) {
@@ -63,7 +63,10 @@ class _AddPlaceScreenState extends State<AddPlaceScreen> {
         setState(() => _error = 'No place details found.');
         return;
       }
-      context.pop(results[0]['id'] as String);
+      context.pop({
+        'id': results[0]['id'] as String,
+        'name': results[0]['name']?.toString() ?? suggestion['name']?.toString() ?? '',
+      });
     } catch (e) {
       if (!mounted) return;
       setState(() => _error = e.toString().replaceFirst('Exception: ', ''));

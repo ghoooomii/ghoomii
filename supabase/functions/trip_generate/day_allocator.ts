@@ -4,7 +4,7 @@ import { clusterByDirection } from "./direction_clusterer.ts";
 import { orderByNearestNeighbor } from "./nearest_neighbor.ts";
 
 const DAY_BUDGET_SECONDS = 28800;
-const TRANSIT_THRESHOLD_MINUTES = 240;
+const TRANSIT_THRESHOLD_SECONDS = 14400;
 
 export type DayEntry = {
   day: number;
@@ -47,7 +47,7 @@ function spokeToPlace(s: SpokeEntry, offSeasonIds: Set<string>) {
 export function allocateDays(params: {
   orderedHubs: HubPlace[];
   hubSpokes: Map<string, SpokeEntry[]>;
-  interHubMinutes: Map<string, number>;
+  interHubSeconds: Map<string, number>;
   days: number;
   travelMonth: number | null;
   includeIds: Set<string>;
@@ -55,7 +55,7 @@ export function allocateDays(params: {
   startLocation: { latitude: number; longitude: number } | null;
   day1EntryFeeSeconds: number;
 }): AllocatorResult {
-  const { orderedHubs, hubSpokes, interHubMinutes, days, travelMonth, includeIds, excludeIds, startLocation, day1EntryFeeSeconds } = params;
+  const { orderedHubs, hubSpokes, interHubSeconds, days, travelMonth, includeIds, excludeIds, startLocation, day1EntryFeeSeconds } = params;
   const result: DayEntry[] = [];
   const unscheduled: UnscheduledEntry[] = [];
   const scheduledIds = new Set<string>();
@@ -107,8 +107,8 @@ export function allocateDays(params: {
     }
 
     if (i > 0) {
-      const transitMinutes = interHubMinutes.get(hub.id);
-      if (transitMinutes != null && transitMinutes > TRANSIT_THRESHOLD_MINUTES) {
+      const transitSeconds = interHubSeconds.get(hub.id);
+      if (transitSeconds != null && transitSeconds > TRANSIT_THRESHOLD_SECONDS) {
         result.push({ day: dayIndex, is_transit: true, hub: hubShape, places: [] });
         dayIndex++;
         if (dayIndex > days) {
@@ -154,29 +154,44 @@ export function allocateDays(params: {
         continue;
       }
 
-      // Deduct entry fee from the first quadrant of Day 1 only.
-      let budget = DAY_BUDGET_SECONDS;
-      if (i === 0 && !day1EntryFeeApplied) {
-        budget = Math.max(0, budget - day1EntryFeeSeconds);
-        day1EntryFeeApplied = true;
-      }
-      const dayPlaces: SpokeEntry[] = [];
+      // Spill overflow into additional days for the same hub/quadrant rather than
+      // dropping to unscheduled — this allows e.g. 4-day Manali trips when only
+      // 3 quadrants have spokes but enough places to fill a 4th day.
+      let remaining = sortedCluster.filter((s) => !scheduledIds.has(s.id));
+      while (remaining.length > 0 && !done) {
+        // Deduct entry fee from the first quadrant of Day 1 only.
+        let budget = DAY_BUDGET_SECONDS;
+        if (i === 0 && !day1EntryFeeApplied) {
+          budget = Math.max(0, budget - day1EntryFeeSeconds);
+          day1EntryFeeApplied = true;
+        }
+        const dayPlaces: SpokeEntry[] = [];
+        const leftover: SpokeEntry[] = [];
 
-      for (const spoke of sortedCluster) {
-        if (scheduledIds.has(spoke.id)) continue; // dedup: place already scheduled from another hub
-        const isForced = includeIds.has(spoke.id);
-        if (isForced || budget - spoke.travel_time_seconds >= 0) {
-          dayPlaces.push(spoke);
-          scheduledIds.add(spoke.id);
-          if (!isForced) budget -= spoke.travel_time_seconds;
-        } else {
-          unscheduled.push({ id: spoke.id, name: spoke.name, reason: "no_capacity" });
+        for (const spoke of remaining) {
+          if (scheduledIds.has(spoke.id)) continue; // dedup: place already scheduled from another hub
+          const isForced = includeIds.has(spoke.id);
+          if (isForced || budget - spoke.travel_time_seconds >= 0) {
+            dayPlaces.push(spoke);
+            scheduledIds.add(spoke.id);
+            if (!isForced) budget -= spoke.travel_time_seconds;
+          } else {
+            leftover.push(spoke);
+          }
+        }
+
+        result.push({ day: dayIndex, is_transit: false, hub: hubShape, places: dayPlaces.map((s) => spokeToPlace(s, offSeasonIds)) });
+        dayIndex++;
+        if (dayIndex > days) done = true;
+        remaining = leftover;
+      }
+
+      // Anything still unscheduled after days are exhausted
+      for (const s of remaining) {
+        if (!scheduledIds.has(s.id)) {
+          unscheduled.push({ id: s.id, name: s.name, reason: "no_capacity" });
         }
       }
-
-      result.push({ day: dayIndex, is_transit: false, hub: hubShape, places: dayPlaces.map((s) => spokeToPlace(s, offSeasonIds)) });
-      dayIndex++;
-      if (dayIndex > days) done = true;
     }
   }
 

@@ -589,7 +589,7 @@ async function upsertEnrichedPlace(place: GooglePlaceDetailsInput) {
       throw new Error(`Database write failed: ${error.message}`);
     }
 
-    linkSpokeToNearestHub(data as PlaceRecord).catch(() => {});
+    await linkSpokeToNearestHub(data as PlaceRecord).catch(() => {});
     return data;
   }
 
@@ -606,7 +606,7 @@ async function upsertEnrichedPlace(place: GooglePlaceDetailsInput) {
     throw new Error(`Database write failed: ${error.message}`);
   }
 
-  linkSpokeToNearestHub(data as PlaceRecord).catch(() => {});
+  await linkSpokeToNearestHub(data as PlaceRecord).catch(() => {});
   return data;
 }
 
@@ -809,12 +809,7 @@ async function resolveByQuery(query: string) {
     normalizedPlaces.map((place) => upsertEnrichedPlace(place)),
   );
 
-  const destinationPlaces = insertedPlaces.filter(
-    (place): place is NonNullable<typeof place> =>
-      Boolean(place) && (place as PlaceRecord).node_kind !== "place",
-  );
-
-  return destinationPlaces.slice(0, 1);
+  return insertedPlaces.filter((place): place is NonNullable<typeof place> => Boolean(place));
 }
 
 Deno.serve(async (req: Request) => {

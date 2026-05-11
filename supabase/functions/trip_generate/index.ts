@@ -139,18 +139,47 @@ Deno.serve(async (req: Request) => {
       }
     }
 
+    // Pass 1 (ID dedup) is the only dedup — same place_id via multiple transport modes.
+    // Name-based dedup was removed: common names like "Mall Road" or "Gandhi Park" appear
+    // in multiple cities and would incorrectly collapse distinct places.
     const hubSpokesMap = new Map<string, SpokeEntry[]>();
     for (const [hubId, byId] of hubSpokesRaw) {
-      // Pass 2: name dedup (case-insensitive) — catches same place stored twice with identical names
-      const byName = new Map<string, SpokeEntry>();
-      for (const spoke of byId.values()) {
-        const key = spoke.name.toLowerCase().trim();
-        const existing = byName.get(key);
-        if (!existing || spoke.travel_time_seconds < existing.travel_time_seconds) {
-          byName.set(key, spoke);
-        }
+      hubSpokesMap.set(hubId, [...byId.values()]);
+    }
+
+    // Inject any includeIds not yet in hub_spokes (e.g. race condition from search_places,
+    // or place has no tier so linkSpokeToNearestHub skipped it).
+    const allSpokeIds = new Set([...hubSpokesMap.values()].flatMap((s) => s.map((e) => e.id)));
+    const missingIncludeIds = [...includeIds].filter((id) => !allSpokeIds.has(id));
+    if (missingIncludeIds.length > 0) {
+      const { data: missingPlaces } = await supabase
+        .from("places")
+        .select("id, name, latitude, longitude, best_months, closed_months, is_manually_closed, tier")
+        .in("id", missingIncludeIds);
+
+      for (const place of (missingPlaces ?? [])) {
+        if (place.latitude == null || place.longitude == null) continue;
+        const nearestHub = hubs.reduce<{ hub: typeof hubs[number]; dist: number } | null>((best, hub) => {
+          if (hub.latitude == null || hub.longitude == null) return best;
+          const dist = haversineDistance(place.latitude!, place.longitude!, hub.latitude!, hub.longitude!);
+          return (!best || dist < best.dist) ? { hub, dist } : best;
+        }, null);
+        if (!nearestHub) continue;
+        const entry: SpokeEntry = {
+          id: place.id,
+          name: place.name,
+          tier: (place.tier === 2 || place.tier === 3) ? place.tier : 3,
+          travel_time_seconds: Math.round((nearestHub.dist / 40) * 3600),
+          distance_km: nearestHub.dist,
+          latitude: place.latitude,
+          longitude: place.longitude,
+          best_months: (place.best_months as number[] | null) ?? [],
+          closed_months: (place.closed_months as number[] | null) ?? [],
+          is_manually_closed: (place.is_manually_closed as boolean | null) ?? false,
+        };
+        const existing = hubSpokesMap.get(nearestHub.hub.id) ?? [];
+        hubSpokesMap.set(nearestHub.hub.id, [...existing, entry]);
       }
-      hubSpokesMap.set(hubId, [...byName.values()]);
     }
 
     // Resolve start hub and Day 1 origin location.
@@ -181,7 +210,7 @@ Deno.serve(async (req: Request) => {
     }
 
     // Query 5: sequence hubs (hub_connections fetched inside sequenceHubs)
-    const { ordered, interHubMinutes } = await sequenceHubs(hubs, resolvedStartId);
+    const { ordered, interHubSeconds } = await sequenceHubs(hubs, resolvedStartId);
 
     // Day 1 entry fee: if the user's start location is far from the first hub (> 45 min
     // at 40 km/h), deduct that dead-time from Day 1's budget so the first day isn't over-scheduled.
@@ -202,7 +231,7 @@ Deno.serve(async (req: Request) => {
     const allocated = allocateDays({
       orderedHubs: ordered,
       hubSpokes: hubSpokesMap,
-      interHubMinutes,
+      interHubSeconds,
       days,
       travelMonth,
       includeIds,

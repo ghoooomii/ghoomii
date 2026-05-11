@@ -36,6 +36,9 @@ class _TripSetupScreenState extends State<TripSetupScreen> {
   Timer? _debounce;
   bool _showSuggestions = false;
 
+  final List<String> _includeIds = [];
+  final List<String> _includedPlaceNames = [];
+
   bool _isLoading = false;
   bool _isLocating = false;
   String? _error;
@@ -157,6 +160,26 @@ class _TripSetupScreenState extends State<TripSetupScreen> {
     });
   }
 
+  Future<void> _openAddPlace() async {
+    final result = await context.pushNamed<dynamic>('add-place');
+    if (!mounted || result is! Map) return;
+    final placeId = result['id'] as String?;
+    final placeName = result['name'] as String?;
+    if (placeId == null || placeId.isEmpty) return;
+    if (_includeIds.contains(placeId)) return;
+    setState(() {
+      _includeIds.add(placeId);
+      _includedPlaceNames.add(placeName ?? placeId);
+    });
+  }
+
+  void _removeIncludedPlace(int index) {
+    setState(() {
+      _includeIds.removeAt(index);
+      _includedPlaceNames.removeAt(index);
+    });
+  }
+
   Future<void> _generate() async {
     final hasPlace = _startMode == _StartMode.place && _startPlaceId.isNotEmpty;
     final hasGps = _startMode == _StartMode.gps && _startLatitude != null && _startLongitude != null;
@@ -176,6 +199,7 @@ class _TripSetupScreenState extends State<TripSetupScreen> {
         startLatitude: hasGps ? _startLatitude : null,
         startLongitude: hasGps ? _startLongitude : null,
         days: _days,
+        includeIds: List.of(_includeIds),
       );
       if (!mounted) return;
       context.pushNamed(
@@ -187,7 +211,7 @@ class _TripSetupScreenState extends State<TripSetupScreen> {
           startLongitude: hasGps ? _startLongitude : null,
           rootPlaceName: widget.place['name']?.toString() ?? '',
           days: _days,
-          includeIds: const [],
+          includeIds: List.of(_includeIds),
           excludeIds: const [],
           itinerary: itinerary,
         ),
@@ -409,6 +433,50 @@ class _TripSetupScreenState extends State<TripSetupScreen> {
                   ),
               ],
             ),
+            const SizedBox(height: AppSpacing.lg),
+
+            // Must-visit places
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Must-visit places',
+                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.textPrimary,
+                        ),
+                  ),
+                ),
+                ActionIconButton(
+                  icon: Icons.add,
+                  onPressed: _openAddPlace,
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            if (_includedPlaceNames.isEmpty)
+              Text(
+                'Add places you definitely want to visit',
+                style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: AppColors.textMuted),
+              )
+            else
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: List.generate(_includedPlaceNames.length, (i) {
+                  return Chip(
+                    label: Text(_includedPlaceNames[i]),
+                    deleteIcon: const Icon(Icons.close, size: 16),
+                    onDeleted: () => _removeIncludedPlace(i),
+                    backgroundColor: AppColors.addBg,
+                    labelStyle: Theme.of(context).textTheme.labelLarge?.copyWith(color: AppColors.primary),
+                    side: const BorderSide(color: AppColors.primary),
+                    deleteIconColor: AppColors.primary,
+                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                  );
+                }),
+              ),
             const SizedBox(height: AppSpacing.lg),
 
             const SimulatedMap(height: 160),

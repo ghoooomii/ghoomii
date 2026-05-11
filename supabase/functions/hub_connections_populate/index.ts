@@ -16,7 +16,7 @@ type HubPair = {
 type HubConnectionRow = {
   origin_hub_id: string;
   destination_hub_id: string;
-  travel_time_minutes: number;
+  travel_time_seconds: number;
   distance_km: number;
   transport_type: string;
 };
@@ -191,14 +191,13 @@ Deno.serve(async (req: Request) => {
       for (const result of dmResults) {
         if (result.durationSeconds == null || result.distanceMeters == null) continue;
 
-        // Store both directions — A→B already covered by this result, B→A added as separate row
-        const travelMinutes = Math.round(result.durationSeconds / 60);
+        const travelSeconds = result.durationSeconds;
         const distanceKm = result.distanceMeters / 1000;
 
         rowsToInsert.push({
           origin_hub_id: originId,
           destination_hub_id: result.id,
-          travel_time_minutes: travelMinutes,
+          travel_time_seconds: travelSeconds,
           distance_km: distanceKm,
           transport_type: "driving",
         });
@@ -207,7 +206,7 @@ Deno.serve(async (req: Request) => {
         rowsToInsert.push({
           origin_hub_id: result.id,
           destination_hub_id: originId,
-          travel_time_minutes: travelMinutes,
+          travel_time_seconds: travelSeconds,
           distance_km: distanceKm,
           transport_type: "driving",
         });

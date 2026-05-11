@@ -246,31 +246,31 @@ export async function classifySpokes(
     { role: "user", content: buildSpokesUserMessage(hubName, country, state) },
   ];
 
-  const openAIKey = getOpenAIApiKey();
-  if (openAIKey) {
+  const groqKey = getGroqApiKey();
+  if (groqKey) {
     try {
       return await callOpenAICompatible(
-        "https://api.openai.com/v1",
-        openAIKey,
-        "gpt-4o-mini",
+        "https://api.groq.com/openai/v1",
+        groqKey,
+        "llama-3.3-70b-versatile",
         messages,
       );
     } catch (err) {
-      console.warn("OpenAI failed, falling back to Groq:", err instanceof Error ? err.message : err);
+      console.warn("Groq failed, falling back to OpenAI:", err instanceof Error ? err.message : err);
     }
   }
 
-  const groqKey = getGroqApiKey();
-  if (groqKey) {
+  const openAIKey = getOpenAIApiKey();
+  if (openAIKey) {
     return await callOpenAICompatible(
-      "https://api.groq.com/openai/v1",
-      groqKey,
-      "llama-3.3-70b-versatile",
+      "https://api.openai.com/v1",
+      openAIKey,
+      "gpt-4o-mini",
       messages,
     );
   }
 
-  throw new Error("No LLM API key available (OPENAI_API_KEY or GROQ_API_KEY required)");
+  throw new Error("No LLM API key available (GROQ_API_KEY or OPENAI_API_KEY required)");
 }
 
 export async function classifyHubs(
@@ -283,29 +283,29 @@ export async function classifyHubs(
     { role: "user", content: buildHubsUserMessage(parentName, parentKind, country) },
   ];
 
-  const openAIKey = getOpenAIApiKey();
-  if (openAIKey) {
+  const groqKey = getGroqApiKey();
+  if (groqKey) {
     try {
       return await callOpenAICompatibleHubs(
-        "https://api.openai.com/v1",
-        openAIKey,
-        "gpt-4o-mini",
+        "https://api.groq.com/openai/v1",
+        groqKey,
+        "llama-3.3-70b-versatile",
         messages,
       );
     } catch (err) {
-      console.warn("OpenAI failed, falling back to Groq:", err instanceof Error ? err.message : err);
+      console.warn("Groq failed, falling back to OpenAI:", err instanceof Error ? err.message : err);
     }
   }
 
-  const groqKey = getGroqApiKey();
-  if (groqKey) {
+  const openAIKey = getOpenAIApiKey();
+  if (openAIKey) {
     return await callOpenAICompatibleHubs(
-      "https://api.groq.com/openai/v1",
-      groqKey,
-      "llama-3.3-70b-versatile",
+      "https://api.openai.com/v1",
+      openAIKey,
+      "gpt-4o-mini",
       messages,
     );
   }
 
-  throw new Error("No LLM API key available (OPENAI_API_KEY or GROQ_API_KEY required)");
+  throw new Error("No LLM API key available (GROQ_API_KEY or OPENAI_API_KEY required)");
 }

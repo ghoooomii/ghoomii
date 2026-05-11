@@ -85,13 +85,14 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
   }
 
   Future<void> _openAddPlace() async {
-    final placeId = await context.pushNamed('add-place');
-    if (placeId is String && mounted) {
-      setState(() {
-        _args = _args.copyWith(includeIds: [..._args.includeIds, placeId]);
-      });
-      await _regenerate();
-    }
+    final result = await context.pushNamed<dynamic>('add-place');
+    if (!mounted || result is! Map) return;
+    final placeId = result['id'] as String?;
+    if (placeId == null || placeId.isEmpty) return;
+    setState(() {
+      _args = _args.copyWith(includeIds: [..._args.includeIds, placeId]);
+    });
+    await _regenerate();
   }
 
   @override

@@ -75,13 +75,13 @@ async function callLLM(messages: Array<{ role: "system" | "user"; content: strin
       max_tokens: 2048,
     });
 
-  const openAIKey = getOpenAIApiKey();
-  if (openAIKey) {
+  const groqKey = getGroqApiKey();
+  if (groqKey) {
     try {
-      const res = await fetch("https://api.openai.com/v1/chat/completions", {
+      const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
         method: "POST",
-        headers: { "Authorization": `Bearer ${openAIKey}`, "Content-Type": "application/json" },
-        body: makeBody("gpt-4o-mini"),
+        headers: { "Authorization": `Bearer ${groqKey}`, "Content-Type": "application/json" },
+        body: makeBody("llama-3.3-70b-versatile"),
       });
       if (res.ok) {
         const payload = await res.json() as { choices?: Array<{ message?: { content?: string } }> };
@@ -89,31 +89,31 @@ async function callLLM(messages: Array<{ role: "system" | "user"; content: strin
         if (content) return content;
       } else {
         const text = await res.text().catch(() => "");
-        console.warn(`llm_reorder: OpenAI error ${res.status}: ${text.slice(0, 200)}`);
+        console.warn(`llm_reorder: Groq error ${res.status}: ${text.slice(0, 200)}`);
       }
     } catch (err) {
-      console.warn("llm_reorder: OpenAI failed:", err instanceof Error ? err.message : err);
+      console.warn("llm_reorder: Groq failed:", err instanceof Error ? err.message : err);
     }
   }
 
-  const groqKey = getGroqApiKey();
-  if (groqKey) {
-    const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+  const openAIKey = getOpenAIApiKey();
+  if (openAIKey) {
+    const res = await fetch("https://api.openai.com/v1/chat/completions", {
       method: "POST",
-      headers: { "Authorization": `Bearer ${groqKey}`, "Content-Type": "application/json" },
-      body: makeBody("llama-3.3-70b-versatile"),
+      headers: { "Authorization": `Bearer ${openAIKey}`, "Content-Type": "application/json" },
+      body: makeBody("gpt-4o-mini"),
     });
     if (!res.ok) {
       const text = await res.text().catch(() => "");
-      throw new Error(`llm_reorder: Groq error ${res.status}: ${text.slice(0, 200)}`);
+      throw new Error(`llm_reorder: OpenAI error ${res.status}: ${text.slice(0, 200)}`);
     }
     const payload = await res.json() as { choices?: Array<{ message?: { content?: string } }> };
     const content = payload.choices?.[0]?.message?.content;
-    if (!content) throw new Error("llm_reorder: Groq returned empty content");
+    if (!content) throw new Error("llm_reorder: OpenAI returned empty content");
     return content;
   }
 
-  throw new Error("llm_reorder: No LLM API key available (OPENAI_API_KEY or GROQ_API_KEY required)");
+  throw new Error("llm_reorder: No LLM API key available (GROQ_API_KEY or OPENAI_API_KEY required)");
 }
 
 export async function reorderItinerary(

@@ -54,12 +54,34 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
   }
 
   Future<void> _removePlace(String placeId) async {
+    ItineraryPlace? removed;
+    final newDays = _args.itinerary.days.map((day) {
+      final newPlaces = day.places.where((p) => p.id != placeId).toList();
+      if (newPlaces.length < day.places.length) {
+        removed = day.places.firstWhere((p) => p.id == placeId);
+      }
+      return ItineraryDay(
+        day: day.day,
+        isTransit: day.isTransit,
+        hubId: day.hubId,
+        hubName: day.hubName,
+        places: newPlaces,
+      );
+    }).toList();
+
     setState(() {
       _args = _args.copyWith(
         excludeIds: [..._args.excludeIds, placeId],
+        itinerary: TripItinerary(
+          days: newDays,
+          unscheduled: [
+            ..._args.itinerary.unscheduled,
+            if (removed != null)
+              UnscheduledPlace(id: placeId, name: removed!.name, reason: 'no_capacity'),
+          ],
+        ),
       );
     });
-    await _regenerate();
   }
 
   Future<void> _openScopeScreen(ItineraryDay day) async {
@@ -92,10 +114,41 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
     if (!mounted || result is! Map) return;
     final placeId = result['id'] as String?;
     if (placeId == null || placeId.isEmpty) return;
+    // Preserve recommendations — backend omits excluded places from unscheduled,
+    // so we restore them after regeneration.
+    final preserved = _args.itinerary.unscheduled
+        .where((u) => u.id != placeId)
+        .toList();
+    final unscheduledIds = preserved.map((u) => u.id);
+
     setState(() {
-      _args = _args.copyWith(includeIds: [..._args.includeIds, placeId]);
+      _args = _args.copyWith(
+        includeIds: [..._args.includeIds, placeId],
+        excludeIds: [
+          ..._args.excludeIds.where((id) => id != placeId),
+          ...unscheduledIds,
+        ],
+      );
     });
+
     await _regenerate();
+
+    if (!mounted) return;
+
+    // Merge preserved recommendations back into the new itinerary's unscheduled list.
+    setState(() {
+      final current = _args.itinerary;
+      final scheduledIds = current.days.expand((d) => d.places).map((p) => p.id).toSet();
+      final merged = [
+        ...current.unscheduled,
+        ...preserved.where((u) =>
+            !scheduledIds.contains(u.id) &&
+            !current.unscheduled.any((n) => n.id == u.id)),
+      ];
+      _args = _args.copyWith(
+        itinerary: TripItinerary(days: current.days, unscheduled: merged),
+      );
+    });
   }
 
   @override

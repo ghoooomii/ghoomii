@@ -55,7 +55,11 @@ class AppRouter {
       GoRoute(
         path: '/add-place',
         name: 'add-place',
-        builder: (context, state) => const AddPlaceScreen(),
+        builder: (context, state) => AddPlaceScreen(
+          recommended: state.extra is List<UnscheduledPlace>
+              ? state.extra as List<UnscheduledPlace>
+              : const [],
+        ),
       ),
       GoRoute(
         path: '/start-day',

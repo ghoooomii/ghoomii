@@ -85,7 +85,10 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
   }
 
   Future<void> _openAddPlace() async {
-    final result = await context.pushNamed<dynamic>('add-place');
+    final result = await context.pushNamed<dynamic>(
+      'add-place',
+      extra: _args.itinerary.unscheduled,
+    );
     if (!mounted || result is! Map) return;
     final placeId = result['id'] as String?;
     if (placeId == null || placeId.isEmpty) return;

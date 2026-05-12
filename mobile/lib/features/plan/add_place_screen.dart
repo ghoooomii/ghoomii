@@ -4,10 +4,13 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../models/trip_models.dart';
 import '../../services/location_service.dart';
 
 class AddPlaceScreen extends StatefulWidget {
-  const AddPlaceScreen({super.key});
+  final List<UnscheduledPlace> recommended;
+
+  const AddPlaceScreen({super.key, this.recommended = const []});
 
   @override
   State<AddPlaceScreen> createState() => _AddPlaceScreenState();
@@ -75,6 +78,9 @@ class _AddPlaceScreenState extends State<AddPlaceScreen> {
     }
   }
 
+  bool get _showRecommended =>
+      _controller.text.isEmpty && widget.recommended.isNotEmpty;
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -110,20 +116,55 @@ class _AddPlaceScreenState extends State<AddPlaceScreen> {
                 style: const TextStyle(color: AppColors.danger),
               ),
             ),
-          Expanded(
-            child: ListView.builder(
-              itemCount: _suggestions.length,
-              itemBuilder: (context, index) {
-                final s = _suggestions[index];
-                return ListTile(
-                  title: Text(s['name'] ?? ''),
-                  subtitle: Text(s['secondary_text'] ?? ''),
-                  enabled: !_isResolving,
-                  onTap: _isResolving ? null : () => _onSuggestionTap(s),
-                );
-              },
+          if (_showRecommended) ...[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+              child: Row(
+                children: [
+                  Text(
+                    'Recommended',
+                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                          color: AppColors.textSecondary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                  ),
+                ],
+              ),
             ),
-          ),
+            Expanded(
+              child: ListView.builder(
+                itemCount: widget.recommended.length,
+                itemBuilder: (context, index) {
+                  final place = widget.recommended[index];
+                  return ListTile(
+                    title: Text(
+                      place.name,
+                      style: Theme.of(context).textTheme.bodyLarge,
+                    ),
+                    trailing: IconButton(
+                      icon: const Icon(Icons.add_circle_outline,
+                          color: AppColors.primary),
+                      onPressed: () => context.pop({'id': place.id, 'name': place.name}),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ] else
+            Expanded(
+              child: ListView.builder(
+                itemCount: _suggestions.length,
+                itemBuilder: (context, index) {
+                  final s = _suggestions[index];
+                  return ListTile(
+                    title: Text(s['name'] ?? ''),
+                    subtitle: Text(s['secondary_text'] ?? ''),
+                    enabled: !_isResolving,
+                    onTap: _isResolving ? null : () => _onSuggestionTap(s),
+                  );
+                },
+              ),
+            ),
         ],
       ),
     );

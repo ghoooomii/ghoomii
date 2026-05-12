@@ -90,6 +90,7 @@ Also enable these APIs in Google Cloud Console:
 - Places API
 - Distance Matrix API (required for `region_populate` travel time validation)
 - Geocoding API (fallback resolution when Text Search returns no result)
+- Maps SDK for Android + Maps SDK for iOS (required for `google_maps_flutter` in the mobile app)
 
 ## Architecture
 
@@ -206,10 +207,11 @@ No external API calls. No DB writes. No LLM calls.
 
 | File                                                       | Role                                                                                |
 | ---------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `mobile/lib/models/trip_models.dart`                       | Trip data models (ItineraryDay, ItineraryPlace, screen arg bags)                    |
+| `mobile/lib/models/trip_models.dart`                       | Trip data models (ItineraryDay, ItineraryPlace, StartDayScreenArgs, screen arg bags) |
 | `mobile/lib/services/trip_service.dart`                    | Trip HTTP service — trip_generate + region_children                                 |
 | `mobile/lib/features/plan/plan_trip_screen.dart`           | TripSetupScreen — days + start location                                             |
-| `mobile/lib/features/itinerary/trip_itinerary_screen.dart` | ItineraryScreen — day accordion + regenerate                                        |
+| `mobile/lib/features/navigation/start_day_screen.dart`     | StartDayScreen — Day 1 map (Google Maps), custom canvas markers, polyline, stop list |
+| `mobile/lib/features/itinerary/trip_itinerary_screen.dart` | ItineraryScreen — day accordion + regenerate; "Let's Go →" passes StartDayScreenArgs |
 | `mobile/lib/features/plan/place_scope_screen.dart`         | PlaceScopeScreen — hub child checkbox picker                                        |
 | `mobile/lib/features/plan/add_place_screen.dart`           | AddPlaceScreen — place search → add to trip                                         |
 | `mobile/lib/core/router/app_router.dart`                   | All routes                                                                          |
@@ -229,7 +231,7 @@ No external API calls. No DB writes. No LLM calls.
 | `supabase/functions/trip_generate/hub_sequencer.ts`        | Greedy NN over hub_connections                                                      |
 | `supabase/functions/trip_generate/direction_clusterer.ts`  | N/E/S/W compass cluster per hub                                                     |
 | `supabase/functions/trip_generate/nearest_neighbor.ts`     | Haversine NN ordering within cluster                                                |
-| `supabase/functions/trip_generate/day_allocator.ts`        | Day budget + transit injection                                                      |
+| `supabase/functions/trip_generate/day_allocator.ts`        | Day budget + transit injection; serialises `latitude`/`longitude` per place         |
 | `supabase/functions/trip_generate/llm_reorder.ts`          | ORPHANED — no longer imported; safe to delete                                       |
 | `supabase/functions/_shared/geo.ts`                        | `haversineDistance` + `bearingDeg`                                                  |
 | `supabase/functions/_shared/env.ts`                        | API key readers for Google, OpenAI, Groq                                            |
@@ -275,3 +277,5 @@ Never skip `gen types` — the Supabase `.from()` call is strictly typed and wil
 - Backend utility UIs (region_populate, region_discover, hub_connections_populate) — curl only
 - State-level discovery (country → states) — `region_children` returns `needs_discovery` for states; no agent yet
 - Auth / user-scoped trips
+- `LiveNavigationScreen` (`/live-nav`) — skeleton only; "Start →" in `StartDayScreen` navigates here
+- Home screen "Continue Day 2" prompt for returning users

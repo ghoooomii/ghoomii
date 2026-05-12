@@ -17,6 +17,7 @@ flutter test             # tests (currently only default smoke test)
 - **State:** Riverpod — wrap stateful widgets with `ConsumerWidget` / `ConsumerStatefulWidget`
 - **HTTP:** `http` package — calls go through service files in `lib/services/`, never from widgets
 - **Theme:** `lib/core/theme/app_theme.dart` — use theme tokens, never hardcode colors
+- **Maps:** `google_maps_flutter` — API key in `android/app/src/main/AndroidManifest.xml` and `ios/Runner/AppDelegate.swift`; Maps SDK for Android + iOS must be enabled in Google Cloud Console
 
 ## Structure
 
@@ -47,7 +48,7 @@ All routes live in `lib/core/router/app_router.dart`. Navigate via named routes:
 | `/itinerary`        | ItineraryScreen       | live     |
 | `/place-scope`      | PlaceScopeScreen      | live     |
 | `/add-place`        | AddPlaceScreen        | live     |
-| `/start-day`        | StartDayScreen        | skeleton |
+| `/start-day`        | StartDayScreen        | live     |
 | `/live-nav`         | LiveNavigationScreen  | skeleton |
 | `/location-reached` | LocationReachedScreen | skeleton |
 | `/day-summary`      | DaySummaryScreen      | skeleton |
@@ -77,6 +78,9 @@ All routes live in `lib/core/router/app_router.dart`. Navigate via named routes:
 - **Navigation return values:** `context.pushNamed()` returns `null` on back. Guard regeneration calls with `if (result is ExpectedType && mounted)` — do not regenerate on null.
 - **Tests are stubs** — `test/widget_test.dart` is the default Flutter counter test. Do not rely on it to verify feature correctness.
 - **New services** follow the pattern in `location_service.dart`: static methods, typed throws, JSON decode helpers.
+- **Google Maps hot reload:** map tile/overlay changes (markers, polylines) do not reflect on hot reload — always full restart (`R`) for map changes.
+- **Custom map markers:** use `dart:ui` `PictureRecorder` + `BitmapDescriptor.bytes()` (not the deprecated `fromBytes()`). Marker building is async — initialize in `initState`, store in state, call `setState` when done.
+- **`CustomButton.onPressed`** accepts `VoidCallback?` — passing `null` disables the button via `ElevatedButton`'s built-in disabled state.
 
 ## Flutter Code Review
 

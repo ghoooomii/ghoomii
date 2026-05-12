@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
@@ -18,29 +20,168 @@ class StartDayScreen extends StatefulWidget {
 
 class _StartDayScreenState extends State<StartDayScreen> {
   GoogleMapController? _mapController;
+  Set<Marker> _markers = {};
 
   ItineraryDay get _day => widget.args.day;
 
-  Set<Marker> get _markers {
-    final markers = <Marker>{};
+  @override
+  void initState() {
+    super.initState();
+    _buildMarkers();
+  }
 
-    markers.add(Marker(
+  Future<void> _buildMarkers() async {
+    final built = <Marker>{};
+
+    final hubIcon = await _drawDiamondMarker('H', AppColors.primary, Colors.white);
+    built.add(Marker(
       markerId: const MarkerId('hub'),
       position: LatLng(_day.hubLatitude, _day.hubLongitude),
-      icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueAzure),
+      icon: hubIcon,
       infoWindow: InfoWindow(title: 'Base: ${_day.hubName}'),
     ));
 
     for (var i = 0; i < _day.places.length; i++) {
       final place = _day.places[i];
-      markers.add(Marker(
+      final isT2 = place.tier == 2;
+      final icon = isT2
+          ? await _drawCircleMarker(
+              '${i + 1}',
+              fillColor: AppColors.primary,
+              textColor: Colors.white,
+              outlined: false,
+            )
+          : await _drawCircleMarker(
+              '${i + 1}',
+              fillColor: Colors.white,
+              textColor: AppColors.secondary,
+              outlined: true,
+              borderColor: AppColors.secondary,
+            );
+
+      built.add(Marker(
         markerId: MarkerId(place.id),
         position: LatLng(place.latitude, place.longitude),
+        icon: icon,
         infoWindow: InfoWindow(title: '${i + 1}. ${place.name}'),
       ));
     }
 
-    return markers;
+    if (mounted) setState(() => _markers = built);
+  }
+
+  // Solid or outlined circle — used for T2 (solid) and T3 (outlined)
+  static Future<BitmapDescriptor> _drawCircleMarker(
+    String label, {
+    required Color fillColor,
+    required Color textColor,
+    required bool outlined,
+    Color borderColor = AppColors.primary,
+  }) async {
+    const double size = 32;
+    const double radius = 13;
+    const double strokeWidth = 2.5;
+
+    final recorder = ui.PictureRecorder();
+    final canvas = ui.Canvas(recorder, Rect.fromLTWH(0, 0, size, size));
+    final center = Offset(size / 2, size / 2);
+
+    // Shadow
+    canvas.drawCircle(
+      center.translate(0, 2),
+      radius + 1,
+      Paint()..color = Colors.black.withValues(alpha: 0.18),
+    );
+
+    // Fill
+    canvas.drawCircle(center, radius, Paint()..color = fillColor);
+
+    // Border for outlined style (T3)
+    if (outlined) {
+      canvas.drawCircle(
+        center,
+        radius - strokeWidth / 2,
+        Paint()
+          ..color = borderColor
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = strokeWidth,
+      );
+    }
+
+    // Number label
+    final pb = ui.ParagraphBuilder(
+      ui.ParagraphStyle(
+        textAlign: TextAlign.center,
+        fontSize: 10,
+        fontWeight: FontWeight.w700,
+      ),
+    )
+      ..pushStyle(ui.TextStyle(
+        color: textColor,
+        fontSize: 10,
+        fontWeight: FontWeight.w700,
+      ))
+      ..addText(label);
+    final para = pb.build()..layout(ui.ParagraphConstraints(width: size));
+    canvas.drawParagraph(para, Offset(0, (size - para.height) / 2));
+
+    final pic = recorder.endRecording();
+    final img = await pic.toImage(size.toInt(), size.toInt());
+    final data = await img.toByteData(format: ui.ImageByteFormat.png);
+    return BitmapDescriptor.bytes(data!.buffer.asUint8List());
+  }
+
+  // Diamond shape — used for hub
+  static Future<BitmapDescriptor> _drawDiamondMarker(
+    String label,
+    Color fillColor,
+    Color textColor,
+  ) async {
+    const double size = 32;
+    const double pad = 3;
+
+    final recorder = ui.PictureRecorder();
+    final canvas = ui.Canvas(recorder, Rect.fromLTWH(0, 0, size, size));
+
+    // Shadow
+    final shadowPath = Path()
+      ..moveTo(size / 2, pad + 2)
+      ..lineTo(size - pad, size / 2 + 2)
+      ..lineTo(size / 2, size - pad + 2)
+      ..lineTo(pad, size / 2 + 2)
+      ..close();
+    canvas.drawPath(shadowPath, Paint()..color = Colors.black.withValues(alpha: 0.18));
+
+    // Diamond
+    final path = Path()
+      ..moveTo(size / 2, pad)
+      ..lineTo(size - pad, size / 2)
+      ..lineTo(size / 2, size - pad)
+      ..lineTo(pad, size / 2)
+      ..close();
+    canvas.drawPath(path, Paint()..color = fillColor);
+
+    // Label
+    final pb = ui.ParagraphBuilder(
+      ui.ParagraphStyle(
+        textAlign: TextAlign.center,
+        fontSize: 10,
+        fontWeight: FontWeight.w700,
+      ),
+    )
+      ..pushStyle(ui.TextStyle(
+        color: textColor,
+        fontSize: 10,
+        fontWeight: FontWeight.w700,
+      ))
+      ..addText(label);
+    final para = pb.build()..layout(ui.ParagraphConstraints(width: size));
+    canvas.drawParagraph(para, Offset(0, (size - para.height) / 2));
+
+    final pic = recorder.endRecording();
+    final img = await pic.toImage(size.toInt(), size.toInt());
+    final data = await img.toByteData(format: ui.ImageByteFormat.png);
+    return BitmapDescriptor.bytes(data!.buffer.asUint8List());
   }
 
   Set<Polyline> get _polylines {
@@ -73,7 +214,6 @@ class _StartDayScreenState extends State<StartDayScreen> {
       LatLng(_day.hubLatitude, _day.hubLongitude),
       ..._day.places.map((p) => LatLng(p.latitude, p.longitude)),
     ];
-
     if (allPoints.length < 2) return;
 
     double minLat = allPoints.first.latitude;
@@ -191,7 +331,7 @@ class _StartDayScreenState extends State<StartDayScreen> {
   Widget _buildHubRow() {
     return Row(
       children: [
-        _buildPin('0', isHub: true),
+        _buildStopPin('H', isHub: true),
         const SizedBox(width: 16),
         Expanded(
           child: Column(
@@ -233,40 +373,37 @@ class _StartDayScreenState extends State<StartDayScreen> {
     final distLabel = place.distanceKm != null
         ? '${place.distanceKm!.toStringAsFixed(1)} km'
         : '—';
+    final isT2 = place.tier == 2;
 
     return Row(
       children: [
-        _buildPin('$number'),
+        _buildStopPin('$number', isT2: isT2),
         const SizedBox(width: 16),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                place.name,
-                style: Theme.of(context)
-                    .textTheme
-                    .bodyLarge
-                    ?.copyWith(fontWeight: FontWeight.w600),
-              ),
-              const SizedBox(height: 2),
               Row(
                 children: [
-                  Text(
-                    timeLabel,
-                    style: Theme.of(context)
-                        .textTheme
-                        .labelLarge
-                        ?.copyWith(color: AppColors.textMuted),
+                  Expanded(
+                    child: Text(
+                      place.name,
+                      style: Theme.of(context)
+                          .textTheme
+                          .bodyLarge
+                          ?.copyWith(fontWeight: FontWeight.w600),
+                    ),
                   ),
-                  Text(
-                    '  ·  $distLabel',
-                    style: Theme.of(context)
-                        .textTheme
-                        .labelLarge
-                        ?.copyWith(color: AppColors.textMuted),
-                  ),
+                  _buildTierBadge(place.tier),
                 ],
+              ),
+              const SizedBox(height: 2),
+              Text(
+                '$timeLabel  ·  $distLabel',
+                style: Theme.of(context)
+                    .textTheme
+                    .labelLarge
+                    ?.copyWith(color: AppColors.textMuted),
               ),
             ],
           ),
@@ -275,20 +412,33 @@ class _StartDayScreenState extends State<StartDayScreen> {
     );
   }
 
-  Widget _buildPin(String label, {bool isHub = false}) {
+  // Small in-list pin — matches the map marker style
+  Widget _buildStopPin(String label, {bool isHub = false, bool isT2 = true}) {
+    final bg = isHub
+        ? AppColors.primary
+        : isT2
+            ? AppColors.primary
+            : Colors.white;
+    final fg = isHub
+        ? Colors.white
+        : isT2
+            ? Colors.white
+            : AppColors.secondary;
+    final border = (!isHub && !isT2) ? AppColors.secondary : Colors.transparent;
+
     return Container(
       width: 28,
       height: 28,
       decoration: BoxDecoration(
-        color: isHub ? AppColors.secondary : AppColors.primary,
-        shape: BoxShape.circle,
-        border: Border.all(color: Colors.white, width: 2),
+        color: bg,
+        shape: isHub ? BoxShape.rectangle : BoxShape.circle,
+        borderRadius: isHub ? BorderRadius.circular(4) : null,
+        border: Border.all(color: border, width: 2),
         boxShadow: [
           BoxShadow(
-            color: (isHub ? AppColors.secondary : AppColors.primary)
-                .withValues(alpha: 0.3),
-            blurRadius: 6,
-            spreadRadius: 1,
+            color: AppColors.primary.withValues(alpha: 0.2),
+            blurRadius: 4,
+            offset: const Offset(0, 1),
           ),
         ],
       ),
@@ -296,9 +446,30 @@ class _StartDayScreenState extends State<StartDayScreen> {
       child: Text(
         label,
         style: Theme.of(context).textTheme.labelLarge?.copyWith(
-              color: Colors.white,
-              fontWeight: FontWeight.bold,
+              color: fg,
+              fontWeight: FontWeight.w700,
               fontSize: 11,
+            ),
+      ),
+    );
+  }
+
+  Widget _buildTierBadge(int tier) {
+    final isT2 = tier == 2;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: isT2 ? AppColors.primary : Colors.transparent,
+        borderRadius: BorderRadius.circular(AppRadius.pill),
+        border: Border.all(
+          color: isT2 ? AppColors.primary : AppColors.secondary,
+        ),
+      ),
+      child: Text(
+        'T$tier',
+        style: Theme.of(context).textTheme.labelLarge?.copyWith(
+              color: isT2 ? Colors.white : AppColors.secondary,
+              fontWeight: FontWeight.bold,
             ),
       ),
     );

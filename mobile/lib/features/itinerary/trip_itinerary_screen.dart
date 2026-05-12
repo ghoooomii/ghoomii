@@ -22,6 +22,9 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
   bool _isLoading = false;
   String? _error;
 
+  ItineraryDay? get _firstNonTransitDay =>
+      _args.itinerary.days.where((d) => !d.isTransit).firstOrNull;
+
   @override
   void initState() {
     super.initState();
@@ -180,7 +183,15 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
           child: CustomButton(
             text: "Let's Go →",
             variant: CustomButtonVariant.success,
-            onPressed: () => context.push('/start-day'),
+            onPressed: _firstNonTransitDay == null
+                ? null
+                : () => context.pushNamed(
+                      'start-day',
+                      extra: StartDayScreenArgs(
+                        day: _firstNonTransitDay!,
+                        rootPlaceName: _args.rootPlaceName,
+                      ),
+                    ),
           ),
         ),
       ),

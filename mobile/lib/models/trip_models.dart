@@ -4,6 +4,8 @@ class ItineraryPlace {
   final int tier;
   final int travelTimeSeconds;
   final double? distanceKm;
+  final double latitude;
+  final double longitude;
 
   const ItineraryPlace({
     required this.id,
@@ -11,6 +13,8 @@ class ItineraryPlace {
     required this.tier,
     required this.travelTimeSeconds,
     this.distanceKm,
+    required this.latitude,
+    required this.longitude,
   });
 
   factory ItineraryPlace.fromJson(Map<String, dynamic> json) => ItineraryPlace(
@@ -19,6 +23,8 @@ class ItineraryPlace {
         tier: json['tier'] as int,
         travelTimeSeconds: json['travel_time_seconds'] as int,
         distanceKm: (json['distance_km'] as num?)?.toDouble(),
+        latitude: (json['latitude'] as num?)?.toDouble() ?? 0.0,
+        longitude: (json['longitude'] as num?)?.toDouble() ?? 0.0,
       );
 }
 
@@ -27,6 +33,8 @@ class ItineraryDay {
   final bool isTransit;
   final String hubId;
   final String hubName;
+  final double hubLatitude;
+  final double hubLongitude;
   final List<ItineraryPlace> places;
 
   const ItineraryDay({
@@ -34,6 +42,8 @@ class ItineraryDay {
     required this.isTransit,
     required this.hubId,
     required this.hubName,
+    required this.hubLatitude,
+    required this.hubLongitude,
     required this.places,
   });
 
@@ -44,6 +54,8 @@ class ItineraryDay {
       isTransit: json['is_transit'] as bool,
       hubId: hub['id'] as String,
       hubName: hub['name'] as String,
+      hubLatitude: (hub['latitude'] as num?)?.toDouble() ?? 0.0,
+      hubLongitude: (hub['longitude'] as num?)?.toDouble() ?? 0.0,
       places: ((json['places'] as List?) ?? [])
           .map((p) => ItineraryPlace.fromJson(p as Map<String, dynamic>))
           .toList(),
@@ -167,4 +179,11 @@ class PlaceScopeResult {
   final List<String> excludeIds;
 
   const PlaceScopeResult({required this.includeIds, required this.excludeIds});
+}
+
+class StartDayScreenArgs {
+  final ItineraryDay day;
+  final String rootPlaceName;
+
+  const StartDayScreenArgs({required this.day, required this.rootPlaceName});
 }

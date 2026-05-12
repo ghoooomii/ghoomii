@@ -1,12 +1,115 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
+
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
+import '../../models/trip_models.dart';
 import '../../shared/widgets/buttons.dart';
-import '../../shared/widgets/simulated_map.dart';
 
-class StartDayScreen extends StatelessWidget {
-  const StartDayScreen({super.key});
+class StartDayScreen extends StatefulWidget {
+  final StartDayScreenArgs args;
+
+  const StartDayScreen({super.key, required this.args});
+
+  @override
+  State<StartDayScreen> createState() => _StartDayScreenState();
+}
+
+class _StartDayScreenState extends State<StartDayScreen> {
+  GoogleMapController? _mapController;
+
+  ItineraryDay get _day => widget.args.day;
+
+  Set<Marker> get _markers {
+    final markers = <Marker>{};
+
+    markers.add(Marker(
+      markerId: const MarkerId('hub'),
+      position: LatLng(_day.hubLatitude, _day.hubLongitude),
+      icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueAzure),
+      infoWindow: InfoWindow(title: 'Base: ${_day.hubName}'),
+    ));
+
+    for (var i = 0; i < _day.places.length; i++) {
+      final place = _day.places[i];
+      markers.add(Marker(
+        markerId: MarkerId(place.id),
+        position: LatLng(place.latitude, place.longitude),
+        infoWindow: InfoWindow(title: '${i + 1}. ${place.name}'),
+      ));
+    }
+
+    return markers;
+  }
+
+  Set<Polyline> get _polylines {
+    final List<LatLng> points = [
+      LatLng(_day.hubLatitude, _day.hubLongitude),
+    ];
+    for (final place in _day.places) {
+      points.add(LatLng(place.latitude, place.longitude));
+    }
+    return {
+      Polyline(
+        polylineId: const PolylineId('route'),
+        points: points,
+        color: AppColors.primary,
+        width: 4,
+        jointType: JointType.round,
+        startCap: Cap.roundCap,
+        endCap: Cap.roundCap,
+      ),
+    };
+  }
+
+  void _onMapCreated(GoogleMapController controller) {
+    _mapController = controller;
+    _fitBounds();
+  }
+
+  void _fitBounds() {
+    final allPoints = [
+      LatLng(_day.hubLatitude, _day.hubLongitude),
+      ..._day.places.map((p) => LatLng(p.latitude, p.longitude)),
+    ];
+
+    if (allPoints.length < 2) return;
+
+    double minLat = allPoints.first.latitude;
+    double maxLat = allPoints.first.latitude;
+    double minLng = allPoints.first.longitude;
+    double maxLng = allPoints.first.longitude;
+
+    for (final pt in allPoints) {
+      if (pt.latitude < minLat) minLat = pt.latitude;
+      if (pt.latitude > maxLat) maxLat = pt.latitude;
+      if (pt.longitude < minLng) minLng = pt.longitude;
+      if (pt.longitude > maxLng) maxLng = pt.longitude;
+    }
+
+    _mapController?.animateCamera(
+      CameraUpdate.newLatLngBounds(
+        LatLngBounds(
+          southwest: LatLng(minLat, minLng),
+          northeast: LatLng(maxLat, maxLng),
+        ),
+        60.0,
+      ),
+    );
+  }
+
+  String _formatTime(int seconds) {
+    final h = seconds ~/ 3600;
+    final m = (seconds % 3600) ~/ 60;
+    return h > 0 ? '${h}h ${m}m' : '${m}m';
+  }
+
+  @override
+  void dispose() {
+    _mapController?.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -16,39 +119,40 @@ class StartDayScreen extends StatelessWidget {
           icon: const Icon(Icons.arrow_back),
           onPressed: () => context.pop(),
         ),
-        title: Text('Day 1 — Kyoto', style: Theme.of(context).textTheme.titleLarge),
+        title: Text(
+          'Day ${_day.day} — ${_day.hubName}',
+          style: Theme.of(context).textTheme.titleLarge,
+        ),
         centerTitle: true,
         backgroundColor: Colors.white,
         elevation: 0,
       ),
       body: Column(
         children: [
-          SimulatedMap(
+          SizedBox(
             height: MediaQuery.of(context).size.height * 0.45,
-            borderRadius: BorderRadius.zero,
-            overlay: Stack(
-              children: [
-                Center(
-                  child: CustomPaint(
-                    size: const Size(200, 200),
-                    painter: RouteLinePainter(),
-                  ),
-                ),
-                _buildMapPin(context, '1', 100, 150),
-                _buildMapPin(context, '2', 200, 80),
-                _buildMapPin(context, '3', 280, 200),
-              ],
+            child: GoogleMap(
+              initialCameraPosition: CameraPosition(
+                target: LatLng(_day.hubLatitude, _day.hubLongitude),
+                zoom: 11.0,
+              ),
+              markers: _markers,
+              polylines: _polylines,
+              onMapCreated: _onMapCreated,
+              myLocationButtonEnabled: false,
+              zoomControlsEnabled: false,
             ),
           ),
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screenMargin, vertical: 16),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.screenMargin,
+                vertical: 16,
+              ),
               children: [
-                _buildStopRow(context, '1', 'Kyoto Station', '0 km'),
-                _buildStopDivider(),
-                _buildStopRow(context, '2', 'Fushimi Inari Taisha', '4.2 km'),
-                _buildStopDivider(),
-                _buildStopRow(context, '3', 'Kiyomizu-dera', '3.8 km'),
+                _buildHubRow(),
+                _buildDivider(),
+                ..._buildPlaceRows(),
               ],
             ),
           ),
@@ -84,103 +188,132 @@ class StartDayScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildMapPin(BuildContext context, String number, double top, double left) {
-    return Positioned(
-      top: top,
-      left: left,
-      child: GestureDetector(
-        onTap: () => context.push('/location'),
-        child: Container(
-          width: 28,
-          height: 28,
-          decoration: BoxDecoration(
-            color: AppColors.primary,
-            shape: BoxShape.circle,
-            border: Border.all(color: Colors.white, width: 2),
-            boxShadow: [
-              BoxShadow(
-                color: AppColors.primary.withValues(alpha: 0.3),
-                blurRadius: 8,
-                spreadRadius: 2,
-              )
-            ],
-          ),
-          alignment: Alignment.center,
-          child: Text(
-            number,
-            style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 12,
-                ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildStopRow(BuildContext context, String number, String name, String distance) {
+  Widget _buildHubRow() {
     return Row(
       children: [
-        Container(
-          width: 24,
-          height: 24,
-          decoration: const BoxDecoration(color: AppColors.primary, shape: BoxShape.circle),
-          alignment: Alignment.center,
-          child: Text(
-            number,
-            style: Theme.of(context).textTheme.labelLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.bold),
-          ),
-        ),
+        _buildPin('0', isHub: true),
         const SizedBox(width: 16),
         Expanded(
-          child: Text(
-            name,
-            style: Theme.of(context).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Base: ${_day.hubName}',
+                style: Theme.of(context)
+                    .textTheme
+                    .bodyLarge
+                    ?.copyWith(fontWeight: FontWeight.w600),
+              ),
+              Text(
+                'Starting point',
+                style: Theme.of(context)
+                    .textTheme
+                    .labelLarge
+                    ?.copyWith(color: AppColors.textMuted),
+              ),
+            ],
           ),
-        ),
-        Text(
-          distance,
-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: AppColors.textMuted),
         ),
       ],
     );
   }
 
-  Widget _buildStopDivider() {
+  List<Widget> _buildPlaceRows() {
+    final rows = <Widget>[];
+    for (var i = 0; i < _day.places.length; i++) {
+      final place = _day.places[i];
+      rows.add(_buildPlaceRow(i + 1, place));
+      if (i < _day.places.length - 1) rows.add(_buildDivider());
+    }
+    return rows;
+  }
+
+  Widget _buildPlaceRow(int number, ItineraryPlace place) {
+    final timeLabel = _formatTime(place.travelTimeSeconds);
+    final distLabel = place.distanceKm != null
+        ? '${place.distanceKm!.toStringAsFixed(1)} km'
+        : '—';
+
+    return Row(
+      children: [
+        _buildPin('$number'),
+        const SizedBox(width: 16),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                place.name,
+                style: Theme.of(context)
+                    .textTheme
+                    .bodyLarge
+                    ?.copyWith(fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: 2),
+              Row(
+                children: [
+                  Text(
+                    timeLabel,
+                    style: Theme.of(context)
+                        .textTheme
+                        .labelLarge
+                        ?.copyWith(color: AppColors.textMuted),
+                  ),
+                  Text(
+                    '  ·  $distLabel',
+                    style: Theme.of(context)
+                        .textTheme
+                        .labelLarge
+                        ?.copyWith(color: AppColors.textMuted),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildPin(String label, {bool isHub = false}) {
+    return Container(
+      width: 28,
+      height: 28,
+      decoration: BoxDecoration(
+        color: isHub ? AppColors.secondary : AppColors.primary,
+        shape: BoxShape.circle,
+        border: Border.all(color: Colors.white, width: 2),
+        boxShadow: [
+          BoxShadow(
+            color: (isHub ? AppColors.secondary : AppColors.primary)
+                .withValues(alpha: 0.3),
+            blurRadius: 6,
+            spreadRadius: 1,
+          ),
+        ],
+      ),
+      alignment: Alignment.center,
+      child: Text(
+        label,
+        style: Theme.of(context).textTheme.labelLarge?.copyWith(
+              color: Colors.white,
+              fontWeight: FontWeight.bold,
+              fontSize: 11,
+            ),
+      ),
+    );
+  }
+
+  Widget _buildDivider() {
     return Padding(
-      padding: const EdgeInsets.only(left: 11, top: 4, bottom: 4),
+      padding: const EdgeInsets.only(left: 13, top: 4, bottom: 4),
       child: SizedBox(
         height: 20,
         child: Align(
           alignment: Alignment.centerLeft,
-          child: Container(
-            width: 2,
-            height: 20,
-            color: AppColors.border,
-          ),
+          child: Container(width: 2, height: 20, color: AppColors.border),
         ),
       ),
     );
   }
-}
-
-class RouteLinePainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = AppColors.primary
-      ..strokeWidth = 3
-      ..style = PaintingStyle.stroke;
-
-    final path = Path();
-    path.moveTo(-50, -20);
-    path.quadraticBezierTo(50, 0, 50, -90);
-    path.quadraticBezierTo(100, -50, 130, 30);
-
-    canvas.drawPath(path, paint);
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

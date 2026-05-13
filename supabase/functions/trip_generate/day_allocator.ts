@@ -16,6 +16,7 @@ export type DayEntry = {
     tier: number;
     travel_time_seconds: number;
     distance_km: number | null;
+    google_place_id?: string | null;
     is_off_season?: boolean;
   }>;
 };
@@ -38,6 +39,7 @@ function spokeToPlace(s: SpokeEntry, offSeasonIds: Set<string>) {
     tier: s.tier,
     travel_time_seconds: s.travel_time_seconds,
     distance_km: s.distance_km,
+    google_place_id: s.google_place_id ?? null,
   };
   if (offSeasonIds.has(s.id)) entry.is_off_season = true;
   return entry;

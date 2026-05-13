@@ -4,6 +4,7 @@ class ItineraryPlace {
   final int tier;
   final int travelTimeSeconds;
   final double? distanceKm;
+  final String? googlePlaceId;
 
   const ItineraryPlace({
     required this.id,
@@ -11,6 +12,7 @@ class ItineraryPlace {
     required this.tier,
     required this.travelTimeSeconds,
     this.distanceKm,
+    this.googlePlaceId,
   });
 
   factory ItineraryPlace.fromJson(Map<String, dynamic> json) => ItineraryPlace(
@@ -19,6 +21,7 @@ class ItineraryPlace {
         tier: json['tier'] as int,
         travelTimeSeconds: json['travel_time_seconds'] as int,
         distanceKm: (json['distance_km'] as num?)?.toDouble(),
+        googlePlaceId: json['google_place_id'] as String?,
       );
 }
 

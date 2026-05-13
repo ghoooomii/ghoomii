@@ -85,11 +85,11 @@ Deno.serve(async (req: Request) => {
     const spokeIds = [...new Set((spokesData ?? []).map((s) => s.spoke_place_id))];
 
     // Query 4: batch fetch spoke place details (coords + names + best_months)
-    const placeDetailMap = new Map<string, { name: string; latitude: number | null; longitude: number | null; best_months: number[]; closed_months: number[]; is_manually_closed: boolean }>();
+    const placeDetailMap = new Map<string, { name: string; latitude: number | null; longitude: number | null; best_months: number[]; closed_months: number[]; is_manually_closed: boolean; google_place_id: string | null }>();
     if (spokeIds.length > 0) {
       const { data: placesData, error: placesError } = await supabase
         .from("places")
-        .select("id, name, latitude, longitude, best_months, closed_months, is_manually_closed")
+        .select("id, name, latitude, longitude, best_months, closed_months, is_manually_closed, google_place_id")
         .in("id", spokeIds);
 
       if (placesError) throw new Error(`Database read failed: ${placesError.message}`);
@@ -102,6 +102,7 @@ Deno.serve(async (req: Request) => {
           best_months: (p.best_months as number[] | null) ?? [],
           closed_months: (p.closed_months as number[] | null) ?? [],
           is_manually_closed: (p.is_manually_closed as boolean | null) ?? false,
+          google_place_id: (p.google_place_id as string | null) ?? null,
         });
       }
     }
@@ -128,6 +129,7 @@ Deno.serve(async (req: Request) => {
           best_months: place.best_months,
           closed_months: place.closed_months,
           is_manually_closed: place.is_manually_closed,
+          google_place_id: place.google_place_id,
         });
       }
     }
@@ -147,7 +149,7 @@ Deno.serve(async (req: Request) => {
     if (missingIncludeIds.length > 0) {
       const { data: missingPlaces } = await supabase
         .from("places")
-        .select("id, name, latitude, longitude, best_months, closed_months, is_manually_closed, tier")
+        .select("id, name, latitude, longitude, best_months, closed_months, is_manually_closed, tier, google_place_id")
         .in("id", missingIncludeIds);
 
       for (const place of (missingPlaces ?? [])) {
@@ -169,6 +171,7 @@ Deno.serve(async (req: Request) => {
           best_months: (place.best_months as number[] | null) ?? [],
           closed_months: (place.closed_months as number[] | null) ?? [],
           is_manually_closed: (place.is_manually_closed as boolean | null) ?? false,
+          google_place_id: (place.google_place_id as string | null) ?? null,
         };
         const existing = hubSpokesMap.get(nearestHub.hub.id) ?? [];
         hubSpokesMap.set(nearestHub.hub.id, [...existing, entry]);

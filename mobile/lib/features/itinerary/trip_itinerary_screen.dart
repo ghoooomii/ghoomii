@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/config/api_config.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/trip_models.dart';
@@ -86,6 +87,74 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
         ),
       );
     });
+  }
+
+  void _showPlacePhoto(ItineraryPlace place) {
+    if (place.googlePlaceId == null) return;
+    final url = ApiConfig.placePhoto(place.googlePlaceId!);
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (_) => Container(
+        decoration: const BoxDecoration(
+          color: Colors.black,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(height: 12),
+            Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: Colors.white38,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            const SizedBox(height: 16),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: Image.network(
+                url,
+                fit: BoxFit.cover,
+                width: double.infinity,
+                height: 260,
+                errorBuilder: (context2, e, stack) => const SizedBox(
+                  height: 260,
+                  child: Center(
+                    child: Icon(Icons.image_not_supported_outlined,
+                        color: Colors.white38, size: 48),
+                  ),
+                ),
+                loadingBuilder: (_, child, progress) => progress == null
+                    ? child
+                    : const SizedBox(
+                        height: 260,
+                        child: Center(
+                          child: CircularProgressIndicator(color: Colors.white38),
+                        ),
+                      ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
+              child: Text(
+                place.name,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
+                ),
+                textAlign: TextAlign.center,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   void _reorderPlaces(ItineraryDay day, int oldIndex, int newIndex) {
@@ -383,12 +452,17 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
                       ),
                       const SizedBox(width: 10),
                       Expanded(
-                        child: Text(
-                          place.name,
-                          style: Theme.of(context)
-                              .textTheme
-                              .bodyLarge
-                              ?.copyWith(fontWeight: FontWeight.w500),
+                        child: GestureDetector(
+                          onTap: place.googlePlaceId != null
+                              ? () => _showPlacePhoto(place)
+                              : null,
+                          child: Text(
+                            place.name,
+                            style: Theme.of(context)
+                                .textTheme
+                                .bodyLarge
+                                ?.copyWith(fontWeight: FontWeight.w500),
+                          ),
                         ),
                       ),
                       _buildTierBadge(place.tier),

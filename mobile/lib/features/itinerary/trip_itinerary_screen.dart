@@ -77,34 +77,45 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
           unscheduled: [
             ..._args.itinerary.unscheduled,
             if (removed != null)
-              UnscheduledPlace(id: placeId, name: removed!.name, reason: 'no_capacity'),
+              UnscheduledPlace(
+                id: placeId,
+                name: removed!.name,
+                reason: 'no_capacity',
+              ),
           ],
         ),
       );
     });
   }
 
-  Future<void> _openScopeScreen(ItineraryDay day) async {
-    final result = await context.pushNamed(
-      'place-scope',
-      extra: PlaceScopeArgs(
-        parentPlaceId: day.hubId,
-        parentName: day.hubName,
-        nodeKind: 'city',
-        includeIds: List.of(_args.includeIds),
-        excludeIds: List.of(_args.excludeIds),
-      ),
-    );
-    if (result is PlaceScopeResult && mounted) {
-      setState(() {
-        _args = _args.copyWith(
-          includeIds: result.includeIds,
-          excludeIds: result.excludeIds,
-        );
-      });
-      await _regenerate();
-    }
+  void _reorderPlaces(ItineraryDay day, int oldIndex, int newIndex) {
+    if (newIndex > oldIndex) newIndex--;
+    final places = List<ItineraryPlace>.from(day.places);
+    final item = places.removeAt(oldIndex);
+    places.insert(newIndex, item);
+
+    final newDays = _args.itinerary.days.map((d) {
+      if (d.day != day.day) return d;
+      return ItineraryDay(
+        day: d.day,
+        isTransit: d.isTransit,
+        hubId: d.hubId,
+        hubName: d.hubName,
+        places: places,
+      );
+    }).toList();
+
+    setState(() {
+      _args = _args.copyWith(
+        itinerary: TripItinerary(
+          days: newDays,
+          unscheduled: _args.itinerary.unscheduled,
+        ),
+      );
+    });
   }
+
+
 
   Future<void> _openAddPlace() async {
     final result = await context.pushNamed<dynamic>(
@@ -138,12 +149,17 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
     // Merge preserved recommendations back into the new itinerary's unscheduled list.
     setState(() {
       final current = _args.itinerary;
-      final scheduledIds = current.days.expand((d) => d.places).map((p) => p.id).toSet();
+      final scheduledIds = current.days
+          .expand((d) => d.places)
+          .map((p) => p.id)
+          .toSet();
       final merged = [
         ...current.unscheduled,
-        ...preserved.where((u) =>
-            !scheduledIds.contains(u.id) &&
-            !current.unscheduled.any((n) => n.id == u.id)),
+        ...preserved.where(
+          (u) =>
+              !scheduledIds.contains(u.id) &&
+              !current.unscheduled.any((n) => n.id == u.id),
+        ),
       ];
       _args = _args.copyWith(
         itinerary: TripItinerary(days: current.days, unscheduled: merged),
@@ -162,7 +178,10 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
           icon: const Icon(Icons.arrow_back),
           onPressed: () => context.pop(),
         ),
-        title: Text(_args.rootPlaceName, style: Theme.of(context).textTheme.titleLarge),
+        title: Text(
+          _args.rootPlaceName,
+          style: Theme.of(context).textTheme.titleLarge,
+        ),
         centerTitle: true,
         actions: [
           IconButton(
@@ -188,38 +207,40 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(
-                      AppSpacing.screenMargin, 12, AppSpacing.screenMargin, 0),
+                    AppSpacing.screenMargin,
+                    12,
+                    AppSpacing.screenMargin,
+                    0,
+                  ),
                   child: Text(
                     _error!,
-                    style: Theme.of(context)
-                        .textTheme
-                        .bodyLarge
-                        ?.copyWith(color: AppColors.danger),
+                    style: Theme.of(
+                      context,
+                    ).textTheme.bodyLarge?.copyWith(color: AppColors.danger),
                   ),
                 ),
               ),
             SliverPadding(
               padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.screenMargin, vertical: 16),
+                horizontal: AppSpacing.screenMargin,
+                vertical: 16,
+              ),
               sliver: SliverList(
-                delegate: SliverChildBuilderDelegate(
-                  (context, index) {
-                    if (index < days.length) {
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: days[index].isTransit
-                            ? _buildTransitDay(days[index])
-                            : _buildDayCard(days[index]),
-                      );
-                    }
-                    // Unscheduled section
-                    if (unscheduled.isNotEmpty) {
-                      return _buildUnscheduledSection(unscheduled);
-                    }
-                    return const SizedBox.shrink();
-                  },
-                  childCount: days.length + (unscheduled.isNotEmpty ? 1 : 0),
-                ),
+                delegate: SliverChildBuilderDelegate((context, index) {
+                  if (index < days.length) {
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: days[index].isTransit
+                          ? _buildTransitDay(days[index])
+                          : _buildDayCard(days[index]),
+                    );
+                  }
+                  // Unscheduled section
+                  if (unscheduled.isNotEmpty) {
+                    return _buildUnscheduledSection(unscheduled);
+                  }
+                  return const SizedBox.shrink();
+                }, childCount: days.length + (unscheduled.isNotEmpty ? 1 : 0)),
               ),
             ),
             const SliverToBoxAdapter(child: SizedBox(height: 80)),
@@ -253,18 +274,25 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
       ),
       child: Row(
         children: [
-          const Icon(Icons.airplanemode_active, color: AppColors.primary, size: 20),
+          const Icon(
+            Icons.airplanemode_active,
+            color: AppColors.primary,
+            size: 20,
+          ),
           const SizedBox(width: 12),
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Day ${day.day}',
-                  style: Theme.of(context)
-                      .textTheme
-                      .labelLarge
-                      ?.copyWith(color: AppColors.textMuted)),
-              Text('Travel Day · ${day.hubName}',
-                  style: Theme.of(context).textTheme.titleMedium),
+              Text(
+                'Day ${day.day}',
+                style: Theme.of(
+                  context,
+                ).textTheme.labelLarge?.copyWith(color: AppColors.textMuted),
+              ),
+              Text(
+                'Travel Day · ${day.hubName}',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
             ],
           ),
         ],
@@ -293,22 +321,9 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
                 }
               });
             },
-            title: Row(
-              children: [
-                Expanded(
-                  child: GestureDetector(
-                    onTap: () => _openScopeScreen(day),
-                    child: Text(
-                      'Day ${day.day} · ${day.hubName}',
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            decoration: TextDecoration.underline,
-                            decorationColor: AppColors.primary,
-                            color: AppColors.primary,
-                          ),
-                    ),
-                  ),
-                ),
-              ],
+            title: Text(
+              'Day ${day.day} · ${day.hubName}',
+              style: Theme.of(context).textTheme.titleMedium,
             ),
             subtitle: Text(
               '${day.places.length} place${day.places.length == 1 ? '' : 's'}',
@@ -319,74 +334,86 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
               color: AppColors.textPrimary,
             ),
             shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(AppRadius.btn)),
+              borderRadius: BorderRadius.circular(AppRadius.btn),
+            ),
           ),
           if (isExpanded && day.places.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(left: 16, right: 16, bottom: 16),
-              child: Column(
-                children: day.places.asMap().entries.map((entry) {
-                  final idx = entry.key;
-                  final place = entry.value;
-                  return GestureDetector(
-                    onLongPress: () => _removePlace(place.id),
-                    child: Padding(
-                      padding: const EdgeInsets.only(top: 12),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 24,
-                            height: 24,
-                            decoration: const BoxDecoration(
-                              color: AppColors.primary,
-                              shape: BoxShape.circle,
-                            ),
-                            alignment: Alignment.center,
-                            child: Text(
-                              '${idx + 1}',
-                              style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              place.name,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .bodyLarge
-                                  ?.copyWith(fontWeight: FontWeight.w500),
-                            ),
-                          ),
-                          _buildTierBadge(place.tier),
-                          const SizedBox(width: 8),
-                          ActionIconButton(
-                            icon: Icons.remove,
-                            onPressed: () => _removePlace(place.id),
-                            isDestructive: true,
-                          ),
-                        ],
+            ReorderableListView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              buildDefaultDragHandles: false,
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              onReorder: (oldIndex, newIndex) =>
+                  _reorderPlaces(day, oldIndex, newIndex),
+              itemCount: day.places.length,
+              itemBuilder: (context, idx) {
+                final place = day.places[idx];
+                return Padding(
+                  key: ValueKey(place.id),
+                  padding: const EdgeInsets.only(top: 12),
+                  child: Row(
+                    children: [
+                      ReorderableDragStartListener(
+                        index: idx,
+                        child: const Icon(
+                          Icons.drag_handle,
+                          color: AppColors.textMuted,
+                          size: 20,
+                        ),
                       ),
-                    ),
-                  );
-                }).toList(),
-              ),
+                      const SizedBox(width: 8),
+                      Container(
+                        width: 24,
+                        height: 24,
+                        decoration: const BoxDecoration(
+                          color: AppColors.primary,
+                          shape: BoxShape.circle,
+                        ),
+                        alignment: Alignment.center,
+                        child: Text(
+                          '${idx + 1}',
+                          style: Theme.of(context)
+                              .textTheme
+                              .labelLarge
+                              ?.copyWith(
+                                color: Colors.white,
+                                fontWeight: FontWeight.bold,
+                              ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          place.name,
+                          style: Theme.of(context)
+                              .textTheme
+                              .bodyLarge
+                              ?.copyWith(fontWeight: FontWeight.w500),
+                        ),
+                      ),
+                      _buildTierBadge(place.tier),
+                      const SizedBox(width: 8),
+                      ActionIconButton(
+                        icon: Icons.remove,
+                        onPressed: () => _removePlace(place.id),
+                        isDestructive: true,
+                      ),
+                    ],
+                  ),
+                );
+              },
             ),
           if (isExpanded && day.places.isEmpty)
             Padding(
               padding: const EdgeInsets.only(left: 16, right: 16, bottom: 8),
               child: Text(
                 'No places scheduled for this day.',
-                style: Theme.of(context)
-                    .textTheme
-                    .bodyLarge
-                    ?.copyWith(color: AppColors.textMuted),
+                style: Theme.of(
+                  context,
+                ).textTheme.bodyLarge?.copyWith(color: AppColors.textMuted),
               ),
             ),
-          if (isExpanded)
-            _buildReturnToBaseRow(day.hubName),
+          if (isExpanded) _buildReturnToBaseRow(day.hubName),
         ],
       ),
     );
@@ -406,16 +433,15 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
                 Text(
                   'Return to $hubName',
                   style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                        fontWeight: FontWeight.w500,
-                        color: AppColors.textMuted,
-                      ),
+                    fontWeight: FontWeight.w500,
+                    color: AppColors.textMuted,
+                  ),
                 ),
                 Text(
                   'End of Day · Rest & Recharge',
-                  style: Theme.of(context)
-                      .textTheme
-                      .labelLarge
-                      ?.copyWith(color: AppColors.textMuted),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.labelLarge?.copyWith(color: AppColors.textMuted),
                 ),
               ],
             ),
@@ -437,9 +463,9 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
       child: Text(
         'T$tier',
         style: Theme.of(context).textTheme.labelLarge?.copyWith(
-              color: isT2 ? Colors.white : AppColors.primary,
-              fontWeight: FontWeight.bold,
-            ),
+          color: isT2 ? Colors.white : AppColors.primary,
+          fontWeight: FontWeight.bold,
+        ),
       ),
     );
   }
@@ -454,8 +480,7 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
           .map(
             (u) => ListTile(
               dense: true,
-              title: Text(u.name,
-                  style: Theme.of(context).textTheme.bodyLarge),
+              title: Text(u.name, style: Theme.of(context).textTheme.bodyLarge),
               trailing: _buildReasonChip(u.reason),
             ),
           )
@@ -497,11 +522,13 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
         borderRadius: BorderRadius.circular(AppRadius.pill),
         border: Border.all(color: AppColors.border),
       ),
-      child: Text(label,
-          style: Theme.of(context)
-              .textTheme
-              .labelLarge
-              ?.copyWith(color: fg, fontWeight: FontWeight.w600)),
+      child: Text(
+        label,
+        style: Theme.of(context).textTheme.labelLarge?.copyWith(
+          color: fg,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
     );
   }
 }

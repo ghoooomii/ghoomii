@@ -89,74 +89,6 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
     });
   }
 
-  void _showPlacePhoto(ItineraryPlace place) {
-    if (place.googlePlaceId == null) return;
-    final url = ApiConfig.placePhoto(place.googlePlaceId!);
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (_) => Container(
-        decoration: const BoxDecoration(
-          color: Colors.black,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const SizedBox(height: 12),
-            Container(
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: Colors.white38,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-            const SizedBox(height: 16),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: Image.network(
-                url,
-                fit: BoxFit.cover,
-                width: double.infinity,
-                height: 260,
-                errorBuilder: (context2, e, stack) => const SizedBox(
-                  height: 260,
-                  child: Center(
-                    child: Icon(Icons.image_not_supported_outlined,
-                        color: Colors.white38, size: 48),
-                  ),
-                ),
-                loadingBuilder: (_, child, progress) => progress == null
-                    ? child
-                    : const SizedBox(
-                        height: 260,
-                        child: Center(
-                          child: CircularProgressIndicator(color: Colors.white38),
-                        ),
-                      ),
-              ),
-            ),
-            const SizedBox(height: 16),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
-              child: Text(
-                place.name,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 18,
-                  fontWeight: FontWeight.w600,
-                ),
-                textAlign: TextAlign.center,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   void _reorderPlaces(ItineraryDay day, int oldIndex, int newIndex) {
     if (newIndex > oldIndex) newIndex--;
     final places = List<ItineraryPlace>.from(day.places);
@@ -187,53 +119,19 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
 
 
   Future<void> _openAddPlace() async {
-    final result = await context.pushNamed<dynamic>(
-      'add-place',
-      extra: _args.itinerary.unscheduled,
-    );
+    final result = await context.pushNamed<dynamic>('add-place');
     if (!mounted || result is! Map) return;
     final placeId = result['id'] as String?;
     if (placeId == null || placeId.isEmpty) return;
-    // Preserve recommendations — backend omits excluded places from unscheduled,
-    // so we restore them after regeneration.
-    final preserved = _args.itinerary.unscheduled
-        .where((u) => u.id != placeId)
-        .toList();
-    final unscheduledIds = preserved.map((u) => u.id);
 
     setState(() {
       _args = _args.copyWith(
         includeIds: [..._args.includeIds, placeId],
-        excludeIds: [
-          ..._args.excludeIds.where((id) => id != placeId),
-          ...unscheduledIds,
-        ],
+        excludeIds: _args.excludeIds.where((id) => id != placeId).toList(),
       );
     });
 
     await _regenerate();
-
-    if (!mounted) return;
-
-    // Merge preserved recommendations back into the new itinerary's unscheduled list.
-    setState(() {
-      final current = _args.itinerary;
-      final scheduledIds = current.days
-          .expand((d) => d.places)
-          .map((p) => p.id)
-          .toSet();
-      final merged = [
-        ...current.unscheduled,
-        ...preserved.where(
-          (u) =>
-              !scheduledIds.contains(u.id) &&
-              !current.unscheduled.any((n) => n.id == u.id),
-        ),
-      ];
-      _args = _args.copyWith(
-        itinerary: TripItinerary(days: current.days, unscheduled: merged),
-      );
-    });
   }
 
   @override
@@ -252,13 +150,7 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
           style: Theme.of(context).textTheme.titleLarge,
         ),
         centerTitle: true,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.add_circle_outline),
-            onPressed: _openAddPlace,
-            tooltip: 'Add Place',
-          ),
-        ],
+        actions: const [],
         backgroundColor: Colors.white,
         elevation: 0,
         bottom: _isLoading
@@ -323,10 +215,24 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
           border: Border(top: BorderSide(color: AppColors.border, width: 1)),
         ),
         child: SafeArea(
-          child: CustomButton(
-            text: "Let's Go →",
-            variant: CustomButtonVariant.success,
-            onPressed: () => context.push('/start-day'),
+          child: Row(
+            children: [
+              Expanded(
+                child: CustomButton(
+                  text: '+ Add Place',
+                  variant: CustomButtonVariant.secondary,
+                  onPressed: _openAddPlace,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: CustomButton(
+                  text: "Let's Go →",
+                  variant: CustomButtonVariant.success,
+                  onPressed: () => context.push('/start-day'),
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -406,6 +312,16 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
               borderRadius: BorderRadius.circular(AppRadius.btn),
             ),
           ),
+          if (isExpanded && day.places.any((p) => p.photoReference != null))
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
+              child: _PhotoCarousel(
+                items: day.places
+                    .where((p) => p.photoReference != null)
+                    .map((p) => (name: p.name, photoReference: p.photoReference!))
+                    .toList(),
+              ),
+            ),
           if (isExpanded && day.places.isNotEmpty)
             ReorderableListView.builder(
               shrinkWrap: true,
@@ -452,17 +368,12 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
                       ),
                       const SizedBox(width: 10),
                       Expanded(
-                        child: GestureDetector(
-                          onTap: place.googlePlaceId != null
-                              ? () => _showPlacePhoto(place)
-                              : null,
-                          child: Text(
-                            place.name,
-                            style: Theme.of(context)
-                                .textTheme
-                                .bodyLarge
-                                ?.copyWith(fontWeight: FontWeight.w500),
-                          ),
+                        child: Text(
+                          place.name,
+                          style: Theme.of(context)
+                              .textTheme
+                              .bodyLarge
+                              ?.copyWith(fontWeight: FontWeight.w500),
                         ),
                       ),
                       _buildTierBadge(place.tier),
@@ -545,64 +456,164 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
   }
 
   Widget _buildUnscheduledSection(List<UnscheduledPlace> unscheduled) {
+    final photoItems = unscheduled
+        .where((u) => u.photoReference != null)
+        .map((u) => (name: u.name, photoReference: u.photoReference!))
+        .toList();
+
     return ExpansionTile(
       title: Text(
-        'Unscheduled (${unscheduled.length})',
+        'Recommended Places (${unscheduled.length})',
         style: Theme.of(context).textTheme.titleMedium,
       ),
-      children: unscheduled
-          .map(
-            (u) => ListTile(
-              dense: true,
-              title: Text(u.name, style: Theme.of(context).textTheme.bodyLarge),
-              trailing: _buildReasonChip(u.reason),
+      children: [
+        if (photoItems.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+            child: _PhotoCarousel(items: photoItems),
+          ),
+        ...unscheduled.map(
+          (u) => ListTile(
+            dense: true,
+            title: Text(u.name, style: Theme.of(context).textTheme.bodyLarge),
+            trailing: IconButton(
+              icon: const Icon(Icons.add_circle_outline, color: AppColors.primary),
+              onPressed: () async {
+                setState(() {
+                  _args = _args.copyWith(
+                    includeIds: [..._args.includeIds, u.id],
+                    excludeIds: _args.excludeIds.where((id) => id != u.id).toList(),
+                  );
+                });
+                await _regenerate();
+              },
             ),
-          )
-          .toList(),
+          ),
+        ),
+      ],
     );
   }
 
-  Widget _buildReasonChip(String reason) {
-    late String label;
-    late Color bg;
-    late Color fg;
+}
 
-    switch (reason) {
-      case 'no_capacity':
-        label = 'Day Full';
-        bg = AppColors.surface;
-        fg = AppColors.textMuted;
-        break;
-      case 'unreachable':
-        label = 'Unreachable';
-        bg = AppColors.dangerBg;
-        fg = AppColors.danger;
-        break;
-      case 'excluded':
-        label = 'Excluded';
-        bg = AppColors.surface;
-        fg = AppColors.textSecondary;
-        break;
-      default:
-        label = reason;
-        bg = AppColors.surface;
-        fg = AppColors.textSecondary;
-    }
+typedef _PhotoItem = ({String name, String photoReference});
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(AppRadius.pill),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Text(
-        label,
-        style: Theme.of(context).textTheme.labelLarge?.copyWith(
-          color: fg,
-          fontWeight: FontWeight.w600,
+class _PhotoCarousel extends StatefulWidget {
+  final List<_PhotoItem> items;
+
+  const _PhotoCarousel({required this.items});
+
+  @override
+  State<_PhotoCarousel> createState() => _PhotoCarouselState();
+}
+
+class _PhotoCarouselState extends State<_PhotoCarousel> {
+  late final PageController _controller;
+  int _currentPage = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = PageController();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final items = widget.items;
+    if (items.isEmpty) return const SizedBox.shrink();
+
+    return Column(
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(10),
+          child: SizedBox(
+            height: 200,
+            child: PageView.builder(
+              controller: _controller,
+              itemCount: items.length,
+              onPageChanged: (i) => setState(() => _currentPage = i),
+              itemBuilder: (context, index) {
+                final item = items[index];
+                return Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    Image.network(
+                      ApiConfig.placePhoto(item.photoReference),
+                      fit: BoxFit.cover,
+                      errorBuilder: (context2, err, stack) => Container(
+                        color: AppColors.surface,
+                        child: const Center(
+                          child: Icon(Icons.image_not_supported_outlined,
+                              color: AppColors.textMuted, size: 36),
+                        ),
+                      ),
+                      loadingBuilder: (_, child, progress) => progress == null
+                          ? child
+                          : Container(
+                              color: AppColors.surface,
+                              child: const Center(
+                                child: CircularProgressIndicator(strokeWidth: 2),
+                              ),
+                            ),
+                    ),
+                    Positioned(
+                      bottom: 0,
+                      left: 0,
+                      right: 0,
+                      child: Container(
+                        padding: const EdgeInsets.fromLTRB(12, 24, 12, 10),
+                        decoration: const BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.bottomCenter,
+                            end: Alignment.topCenter,
+                            colors: [Colors.black87, Colors.transparent],
+                          ),
+                        ),
+                        child: Text(
+                          item.name,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
         ),
-      ),
+        if (items.length > 1) ...[
+          const SizedBox(height: 8),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: List.generate(items.length, (i) {
+              final isActive = i == _currentPage;
+              return AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                margin: const EdgeInsets.symmetric(horizontal: 3),
+                width: isActive ? 16 : 6,
+                height: 6,
+                decoration: BoxDecoration(
+                  color: isActive ? AppColors.primary : AppColors.border,
+                  borderRadius: BorderRadius.circular(3),
+                ),
+              );
+            }),
+          ),
+        ],
+        const SizedBox(height: 8),
+      ],
     );
   }
 }

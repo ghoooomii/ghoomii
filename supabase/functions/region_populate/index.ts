@@ -416,7 +416,7 @@ async function fetchPlaceDetails(placeId: string) {
   url.searchParams.set("place_id", placeId);
   url.searchParams.set(
     "fields",
-    "place_id,name,formatted_address,address_components,geometry,rating,user_ratings_total,types",
+    "place_id,name,formatted_address,address_components,geometry,rating,user_ratings_total,types,photos",
   );
   url.searchParams.set("key", GOOGLE_API_KEY);
 

@@ -61,6 +61,7 @@ type GooglePlaceDetailsResult = {
     };
   };
   rating?: number;
+  photos?: Array<{ photo_reference: string }>;
 };
 
 type CityAnchorSelection = {
@@ -691,7 +692,7 @@ async function fetchGooglePlaceDetails(
   detailsUrl.searchParams.set("place_id", placeId);
   detailsUrl.searchParams.set(
     "fields",
-    "place_id,name,formatted_address,address_component,geometry,rating,user_ratings_total,type",
+    "place_id,name,formatted_address,address_components,geometry,rating,user_ratings_total,types,photos",
   );
   detailsUrl.searchParams.set("key", GOOGLE_API_KEY);
 

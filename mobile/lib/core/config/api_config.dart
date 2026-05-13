@@ -31,6 +31,6 @@ class ApiConfig {
 
   static String get regionChildren => '$baseUrl/region_children';
 
-  static String placePhoto(String googlePlaceId) =>
-      '$baseUrl/place_photo?google_place_id=${Uri.encodeQueryComponent(googlePlaceId)}';
+  static String placePhoto(String photoReference) =>
+      '$baseUrl/place_photo?photo_reference=${Uri.encodeQueryComponent(photoReference)}';
 }

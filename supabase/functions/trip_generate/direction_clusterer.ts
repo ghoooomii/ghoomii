@@ -14,7 +14,7 @@ export type SpokeEntry = {
   best_months: number[];
   closed_months: number[];
   is_manually_closed: boolean;
-  google_place_id?: string | null;
+  photo_reference?: string | null;
 };
 
 export type ClusterResult = {

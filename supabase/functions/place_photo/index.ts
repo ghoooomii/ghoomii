@@ -5,22 +5,12 @@ Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204 });
 
   const url = new URL(req.url);
-  const googlePlaceId = url.searchParams.get("google_place_id");
-  if (!googlePlaceId) return errorResponse("google_place_id is required", 400);
+  const photoReference = url.searchParams.get("photo_reference");
+  if (!photoReference) return errorResponse("photo_reference is required", 400);
 
   const apiKey = requireGooglePlacesApiKey();
 
-  // Fetch first photo reference from Places Details API
-  const detailsUrl = `https://maps.googleapis.com/maps/api/place/details/json?place_id=${encodeURIComponent(googlePlaceId)}&fields=photos&key=${apiKey}`;
-  const detailsRes = await fetch(detailsUrl);
-  if (!detailsRes.ok) return errorResponse("Places API error", 502);
-
-  const detailsData = await detailsRes.json();
-  const photoRef: string | undefined = detailsData?.result?.photos?.[0]?.photo_reference;
-  if (!photoRef) return errorResponse("No photo available", 404);
-
-  // Proxy the photo image back to the client
-  const photoUrl = `https://maps.googleapis.com/maps/api/place/photo?maxwidth=800&photo_reference=${encodeURIComponent(photoRef)}&key=${apiKey}`;
+  const photoUrl = `https://maps.googleapis.com/maps/api/place/photo?maxwidth=800&photo_reference=${encodeURIComponent(photoReference)}&key=${apiKey}`;
   const photoRes = await fetch(photoUrl);
   if (!photoRes.ok) return errorResponse("Photo fetch failed", 502);
 

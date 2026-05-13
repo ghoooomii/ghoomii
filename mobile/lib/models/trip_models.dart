@@ -4,7 +4,7 @@ class ItineraryPlace {
   final int tier;
   final int travelTimeSeconds;
   final double? distanceKm;
-  final String? googlePlaceId;
+  final String? photoReference;
 
   const ItineraryPlace({
     required this.id,
@@ -12,7 +12,7 @@ class ItineraryPlace {
     required this.tier,
     required this.travelTimeSeconds,
     this.distanceKm,
-    this.googlePlaceId,
+    this.photoReference,
   });
 
   factory ItineraryPlace.fromJson(Map<String, dynamic> json) => ItineraryPlace(
@@ -21,7 +21,7 @@ class ItineraryPlace {
         tier: json['tier'] as int,
         travelTimeSeconds: json['travel_time_seconds'] as int,
         distanceKm: (json['distance_km'] as num?)?.toDouble(),
-        googlePlaceId: json['google_place_id'] as String?,
+        photoReference: json['photo_reference'] as String?,
       );
 }
 
@@ -58,17 +58,20 @@ class UnscheduledPlace {
   final String id;
   final String name;
   final String reason;
+  final String? photoReference;
 
   const UnscheduledPlace({
     required this.id,
     required this.name,
     required this.reason,
+    this.photoReference,
   });
 
   factory UnscheduledPlace.fromJson(Map<String, dynamic> json) => UnscheduledPlace(
         id: json['id'] as String,
         name: json['name'] as String,
         reason: json['reason'] as String,
+        photoReference: json['photo_reference'] as String?,
       );
 }
 

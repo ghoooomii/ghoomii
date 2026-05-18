@@ -123,8 +123,6 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
     });
   }
 
-
-
   Future<void> _openAddPlace() async {
     final result = await context.pushNamed<dynamic>('add-place');
     if (!mounted || result is! Map) return;
@@ -239,12 +237,12 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
                   onPressed: _firstNonTransitDay == null
                       ? null
                       : () => context.pushNamed(
-                            'start-day',
-                            extra: StartDayScreenArgs(
-                              day: _firstNonTransitDay!,
-                              rootPlaceName: _args.rootPlaceName,
-                            ),
+                          'start-day',
+                          extra: StartDayScreenArgs(
+                            day: _firstNonTransitDay!,
+                            rootPlaceName: _args.rootPlaceName,
                           ),
+                        ),
                 ),
               ),
             ],
@@ -333,7 +331,9 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
               child: _PhotoCarousel(
                 items: day.places
                     .where((p) => p.photoReference != null)
-                    .map((p) => (name: p.name, photoReference: p.photoReference!))
+                    .map(
+                      (p) => (name: p.name, photoReference: p.photoReference!),
+                    )
                     .toList(),
               ),
             ),
@@ -372,9 +372,7 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
                         alignment: Alignment.center,
                         child: Text(
                           '${idx + 1}',
-                          style: Theme.of(context)
-                              .textTheme
-                              .labelLarge
+                          style: Theme.of(context).textTheme.labelLarge
                               ?.copyWith(
                                 color: Colors.white,
                                 fontWeight: FontWeight.bold,
@@ -385,9 +383,7 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
                       Expanded(
                         child: Text(
                           place.name,
-                          style: Theme.of(context)
-                              .textTheme
-                              .bodyLarge
+                          style: Theme.of(context).textTheme.bodyLarge
                               ?.copyWith(fontWeight: FontWeight.w500),
                         ),
                       ),
@@ -492,12 +488,17 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
             dense: true,
             title: Text(u.name, style: Theme.of(context).textTheme.bodyLarge),
             trailing: IconButton(
-              icon: const Icon(Icons.add_circle_outline, color: AppColors.primary),
+              icon: const Icon(
+                Icons.add_circle_outline,
+                color: AppColors.primary,
+              ),
               onPressed: () async {
                 setState(() {
                   _args = _args.copyWith(
                     includeIds: [..._args.includeIds, u.id],
-                    excludeIds: _args.excludeIds.where((id) => id != u.id).toList(),
+                    excludeIds: _args.excludeIds
+                        .where((id) => id != u.id)
+                        .toList(),
                   );
                 });
                 await _regenerate();
@@ -508,7 +509,6 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
       ],
     );
   }
-
 }
 
 typedef _PhotoItem = ({String name, String photoReference});
@@ -564,8 +564,11 @@ class _PhotoCarouselState extends State<_PhotoCarousel> {
                       errorBuilder: (context2, err, stack) => Container(
                         color: AppColors.surface,
                         child: const Center(
-                          child: Icon(Icons.image_not_supported_outlined,
-                              color: AppColors.textMuted, size: 36),
+                          child: Icon(
+                            Icons.image_not_supported_outlined,
+                            color: AppColors.textMuted,
+                            size: 36,
+                          ),
                         ),
                       ),
                       loadingBuilder: (_, child, progress) => progress == null
@@ -573,7 +576,9 @@ class _PhotoCarouselState extends State<_PhotoCarousel> {
                           : Container(
                               color: AppColors.surface,
                               child: const Center(
-                                child: CircularProgressIndicator(strokeWidth: 2),
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
                               ),
                             ),
                     ),

@@ -69,6 +69,8 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
         isTransit: day.isTransit,
         hubId: day.hubId,
         hubName: day.hubName,
+        hubLatitude: day.hubLatitude,
+        hubLongitude: day.hubLongitude,
         places: newPlaces,
       );
     }).toList();
@@ -105,6 +107,8 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
         isTransit: d.isTransit,
         hubId: d.hubId,
         hubName: d.hubName,
+        hubLatitude: d.hubLatitude,
+        hubLongitude: d.hubLongitude,
         places: places,
       );
     }).toList();

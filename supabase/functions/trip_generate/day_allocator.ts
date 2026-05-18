@@ -17,6 +17,8 @@ export type DayEntry = {
     travel_time_seconds: number;
     distance_km: number | null;
     photo_reference?: string | null;
+    latitude: number | null;
+    longitude: number | null;
     is_off_season?: boolean;
   }>;
 };
@@ -41,6 +43,8 @@ function spokeToPlace(s: SpokeEntry, offSeasonIds: Set<string>) {
     travel_time_seconds: s.travel_time_seconds,
     distance_km: s.distance_km,
     photo_reference: s.photo_reference ?? null,
+    latitude: s.latitude,
+    longitude: s.longitude,
   };
   if (offSeasonIds.has(s.id)) entry.is_off_season = true;
   return entry;

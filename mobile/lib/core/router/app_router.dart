@@ -60,7 +60,8 @@ class AppRouter {
       GoRoute(
         path: '/start-day',
         name: 'start-day',
-        builder: (context, state) => const StartDayScreen(),
+        builder: (context, state) =>
+            StartDayScreen(args: state.extra as StartDayScreenArgs),
       ),
       GoRoute(
         path: '/live-nav',

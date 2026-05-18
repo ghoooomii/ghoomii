@@ -6,7 +6,7 @@ enum CustomButtonVariant { primary, secondary, success }
 
 class CustomButton extends StatelessWidget {
   final String text;
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
   final CustomButtonVariant variant;
   final bool fullWidth;
   final double height;

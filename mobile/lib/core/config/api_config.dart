@@ -30,4 +30,7 @@ class ApiConfig {
   static String get tripGenerate => '$baseUrl/trip_generate';
 
   static String get regionChildren => '$baseUrl/region_children';
+
+  static String placePhoto(String photoReference) =>
+      '$baseUrl/place_photo?photo_reference=${Uri.encodeQueryComponent(photoReference)}';
 }

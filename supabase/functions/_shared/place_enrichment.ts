@@ -144,6 +144,7 @@ export type GooglePlaceDetailsInput = {
       lng?: number;
     };
   };
+  photos?: Array<{ photo_reference: string }>;
 };
 
 export type HierarchyDescriptor = {
@@ -172,6 +173,7 @@ export type EnrichedPlaceRow = Omit<TablesInsert<"places">, "location"> & {
   anchor_city_name: string | null;
   is_anchor: boolean;
   anchor_source: "derived" | "manual" | null;
+  photo_reference: string | null;
 };
 
 export type EnrichedPlaceDetails = {
@@ -284,6 +286,7 @@ export function normalizeGooglePlace(place: GooglePlaceDetailsInput) {
     place.formatted_address,
     name,
   );
+  const photoReference = place.photos?.[0]?.photo_reference ?? null;
 
   return {
     googlePlaceId,
@@ -297,6 +300,7 @@ export function normalizeGooglePlace(place: GooglePlaceDetailsInput) {
     types,
     primaryType: getPrimaryType(types),
     geographicLabels,
+    photoReference,
   };
 }
 
@@ -581,6 +585,7 @@ export function enrichPlaceDetails(
       user_ratings_total: normalized.userRatingsTotal,
       is_anchor: nodeKind === "city",
       anchor_source: nodeKind === "city" ? "derived" : null,
+      photo_reference: normalized.photoReference,
     },
     hierarchy,
     parentRequirement,

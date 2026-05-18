@@ -16,6 +16,7 @@ export type DayEntry = {
     tier: number;
     travel_time_seconds: number;
     distance_km: number | null;
+    photo_reference?: string | null;
     is_off_season?: boolean;
   }>;
 };
@@ -24,6 +25,7 @@ export type UnscheduledEntry = {
   id: string;
   name: string;
   reason: "no_capacity" | "excluded" | "unreachable" | "closed";
+  photo_reference: string | null;
 };
 
 export type AllocatorResult = {
@@ -38,6 +40,7 @@ function spokeToPlace(s: SpokeEntry, offSeasonIds: Set<string>) {
     tier: s.tier,
     travel_time_seconds: s.travel_time_seconds,
     distance_km: s.distance_km,
+    photo_reference: s.photo_reference ?? null,
   };
   if (offSeasonIds.has(s.id)) entry.is_off_season = true;
   return entry;
@@ -80,7 +83,7 @@ export function allocateDays(params: {
         s.closed_months.includes(travelMonth)
       );
       if (isClosed) {
-        unscheduled.push({ id: s.id, name: s.name, reason: "closed" });
+        unscheduled.push({ id: s.id, name: s.name, reason: "closed", photo_reference: s.photo_reference ?? null });
         continue;
       }
 
@@ -99,7 +102,7 @@ export function allocateDays(params: {
     if (done) {
       for (const s of allSpokes) {
         if (!scheduledIds.has(s.id)) {
-          unscheduled.push({ id: s.id, name: s.name, reason: "no_capacity" });
+          unscheduled.push({ id: s.id, name: s.name, reason: "no_capacity", photo_reference: s.photo_reference ?? null });
         }
       }
       continue;
@@ -113,7 +116,7 @@ export function allocateDays(params: {
         if (dayIndex > days) {
           done = true;
           for (const s of allSpokes) {
-            unscheduled.push({ id: s.id, name: s.name, reason: "no_capacity" });
+            unscheduled.push({ id: s.id, name: s.name, reason: "no_capacity", photo_reference: s.photo_reference ?? null });
           }
           continue;
         }
@@ -126,7 +129,7 @@ export function allocateDays(params: {
 
     for (const s of unreachable) {
       if (!includeIds.has(s.id)) {
-        unscheduled.push({ id: s.id, name: s.name, reason: "unreachable" });
+        unscheduled.push({ id: s.id, name: s.name, reason: "unreachable", photo_reference: s.photo_reference ?? null });
       }
       // forced-unreachable (no coords): silently drop — can't place without location
     }
@@ -147,7 +150,7 @@ export function allocateDays(params: {
       if (done) {
         for (const s of sortedCluster) {
           if (!scheduledIds.has(s.id)) {
-            unscheduled.push({ id: s.id, name: s.name, reason: "no_capacity" });
+            unscheduled.push({ id: s.id, name: s.name, reason: "no_capacity", photo_reference: s.photo_reference ?? null });
           }
         }
         continue;
@@ -188,7 +191,7 @@ export function allocateDays(params: {
       // Anything still unscheduled after days are exhausted
       for (const s of remaining) {
         if (!scheduledIds.has(s.id)) {
-          unscheduled.push({ id: s.id, name: s.name, reason: "no_capacity" });
+          unscheduled.push({ id: s.id, name: s.name, reason: "no_capacity", photo_reference: s.photo_reference ?? null });
         }
       }
     }

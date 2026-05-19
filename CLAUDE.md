@@ -188,7 +188,7 @@ POST /functions/v1/hub_connections_populate  { country?, force_refresh? }
 
 ```
 POST /functions/v1/trip_generate  { root_place_id, start_place_id, days, travel_month?, include_place_ids?, exclude_place_ids? }
-  → scope_walker: root → T1 hub cities (country→states→cities, state→cities, or city directly)
+  → scope_walker: root → T1 hub cities (country→states→cities, state→child-cities or state-itself-if-has-spokes, city directly)
   → batch fetch hub_spokes + place coords/seasonal data for all hubs (5 total DB queries, no N+1)
   → hub_sequencer: greedy nearest-neighbor over hub_connections.travel_time_minutes
   → day_allocator:
@@ -260,6 +260,7 @@ No external API calls. No DB writes. No LLM calls.
 - `search_places` uses a two-pass DB lookup: hierarchy nodes (country/state/city) matched by name only; POIs matched by name/city/locality. Never match POIs on state/country field — returns wrong results (e.g. all India places when searching "India").
 - Both `hub_connections.travel_time_seconds` and `hub_spokes.travel_time_seconds` are **seconds**. All time values in the system are seconds.
 - `EXCLUDED_HUB_PRIMARY_TYPES` in `discover_hubs.ts` intentionally omits "political" and "locality" — Google returns city results with those types.
+- Some states are also traveler destinations (e.g. Goa). `search_places` will always reset their `node_kind` to `state` via `classifyNodeKind`. This is fine: `scope_walker` checks `hub_spokes` presence before walking to child cities, and `region_populate` no longer requires `node_kind=city`. Populate these with `region_populate` and trips will work regardless of `node_kind`.
 
 ## Schema Changes
 

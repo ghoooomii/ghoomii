@@ -102,7 +102,6 @@ async function fetchHubPlace(hubPlaceId: string): Promise<HubPlace | null> {
     .from("places")
     .select("id, name, latitude, longitude, state, country")
     .eq("id", hubPlaceId)
-    .eq("node_kind", "city")
     .maybeSingle();
 
   if (error) throw new Error(`Database read failed: ${error.message}`);

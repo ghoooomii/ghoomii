@@ -22,6 +22,17 @@ export async function scopeWalk(rootId: string): Promise<HubPlace[]> {
   }
 
   if (root.node_kind === "state") {
+    // If the state itself has hub_spokes (e.g. Goa), treat it as a hub directly
+    const { count, error: spokeErr } = await supabase
+      .from("hub_spokes")
+      .select("*", { count: "exact", head: true })
+      .eq("hub_place_id", rootId);
+    if (spokeErr) throw new Error(`Database read failed: ${spokeErr.message}`);
+    if (count && count > 0) {
+      return [{ id: root.id, name: root.name, latitude: root.latitude, longitude: root.longitude }];
+    }
+
+    // Otherwise walk to child cities
     const { data, error } = await supabase
       .from("places")
       .select("id, name, latitude, longitude")

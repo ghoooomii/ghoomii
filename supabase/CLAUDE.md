@@ -52,8 +52,10 @@ Tier semantics: T1 = hub city · T2 = hotspot · T3 = hidden gem
 
 - Both `hub_connections.travel_time_seconds` and `hub_spokes.travel_time_seconds` are **seconds** — all time values in the system are seconds.
 - `scope_walker` is read-only — never triggers `region_discover` or `region_populate`
+- `scope_walker`: when root is a state, checks `hub_spokes` first — if the state itself has spokes it's returned as a hub directly (handles state-as-destination like Goa). Falls through to child cities only if no spokes.
 - `trip_generate` is read-only — no external API calls, no DB writes, no LLM calls
 - `llm_reorder.ts` is orphaned — no longer imported by `trip_generate`. Safe to delete.
+- `region_populate` accepts any place with valid coordinates as a hub — does NOT filter by `node_kind = 'city'`. `search_places` upserts always reset `node_kind` to what Google returns, so states like Goa remain `node_kind=state` but can still be populated.
 - `region_populate` uses Geocoding API as fallback when Text Search returns no result for a candidate
 - Run `supabase gen types typescript --local 2>/dev/null > types/database.types.ts` after every migration
 

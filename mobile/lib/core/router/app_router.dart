@@ -165,10 +165,7 @@ class AppRouter {
       return isAuthRoute ? null : '/login';
     }
 
-    final profileState = ref.read(userProfileProvider);
-    final profile = profileState.value;
-    debugPrint('[redirect] loc=$loc profileState=${profileState.runtimeType} profile=$profile onboardingComplete=${profile?.onboardingComplete}');
-
+    final profile = ref.read(userProfileProvider).value;
     if (profile != null &&
         !profile.onboardingComplete &&
         !isOnboarding &&

@@ -218,8 +218,15 @@ No external API calls. No DB writes. No LLM calls.
 | `mobile/lib/features/itinerary/trip_itinerary_screen.dart` | ItineraryScreen — day accordion + regenerate; "Let's Go →" passes StartDayScreenArgs |
 | `mobile/lib/features/plan/place_scope_screen.dart`         | PlaceScopeScreen — hub child checkbox picker                                        |
 | `mobile/lib/features/plan/add_place_screen.dart`           | AddPlaceScreen — place search → add to trip                                         |
-| `mobile/lib/core/router/app_router.dart`                   | All routes                                                                          |
+| `mobile/lib/core/router/app_router.dart`                   | All routes + auth redirect guard (`GoRouterAuthNotifier`)                           |
 | `mobile/lib/core/config/api_config.dart`                   | Backend host config (Android: `10.0.2.2`, others: `127.0.0.1`)                      |
+| `mobile/lib/core/config/app_config.dart`                   | Supabase URL + anon key                                                             |
+| `mobile/lib/core/providers/auth_providers.dart`            | `currentUserProvider`, `userProfileProvider`, `savedTripsProvider`                  |
+| `mobile/lib/services/auth_service.dart`                    | Supabase auth — signUp, signIn, signOut                                             |
+| `mobile/lib/services/user_profile_service.dart`            | Fetch/update `user_profiles`; `completeOnboarding()`                               |
+| `mobile/lib/features/auth/login_screen.dart`               | Login screen — email/password                                                       |
+| `mobile/lib/features/auth/signup_screen.dart`              | Signup screen — name/email/password                                                 |
+| `mobile/lib/features/onboarding/onboarding_flow.dart`      | 3-page onboarding — home city (single), travel style (max 3), persona (multi)      |
 | `mobile/lib/services/location_service.dart`                | HTTP service — autocomplete + search_places                                         |
 | `supabase/functions/autocomplete/index.ts`                 | Autocomplete via Google, India-only                                                 |
 | `supabase/functions/search_places/index.ts`                | Place lookup + auto-link to hub                                                     |
@@ -254,6 +261,10 @@ No external API calls. No DB writes. No LLM calls.
 
 ## Reality Checks
 
+- **Auth trigger `search_path`**: `handle_new_user` trigger runs in the `auth` schema. Always define it with `SET search_path = public` or it can't find `user_profiles` and signup fails with "database error saving new user".
+- **Router redirect timing**: `userProfileProvider` is async. On login/signup the redirect fires before the profile loads — `.value` is null during `AsyncLoading`. Fix: `ref.listen(userProfileProvider, ...)` in `GhoomiiApp.build` calls `_authNotifier.refresh()` when data arrives, re-triggering redirect.
+- **Onboarding redirect loop**: After `completeOnboarding()`, always call `ref.invalidate(userProfileProvider)` before navigating to home. Without it, the stale cached profile (with `onboarding_complete = false`) causes the redirect to loop back to onboarding.
+- **Auth reads in onboarding**: Use `Supabase.instance.client.auth.currentUser` directly — not `ref.read(currentUserProvider)`. The Riverpod stream provider returns null right after signup until the auth stream emits.
 - `api_config.dart` declares a `placeDetails` getter. No matching Edge Function exists — calling it returns 404.
 - `place_enrichment.ts` is used by both `search_places` and `region_populate`.
 - Flutter tests (`mobile/test/widget_test.dart`) are still the default counter smoke test.
@@ -281,7 +292,7 @@ Never skip `gen types` — the Supabase `.from()` call is strictly typed and wil
 
 - Backend utility UIs (region_populate, region_discover, hub_connections_populate) — curl only
 - State-level discovery (country → states) — `region_children` returns `needs_discovery` for states; no agent yet
-- Auth / user-scoped trips
-- Trip session persistence — closing app mid-trip loses progress; no "Continue Trip" on home screen yet
+- Trip auto-save after generation — `trips` + `itinerary_json` not written yet; `savedTripsProvider` returns empty
+- "Continue Trip" on home screen — no saved trip state; closing app mid-trip loses progress
 - Memory saving on `LocationReachedScreen` — text field exists but writes nothing
 - `LiveNavigationScreen` GPS tracking — manual advance only ("Arrived" button)

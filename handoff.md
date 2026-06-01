@@ -1,116 +1,70 @@
 # Session Handoff
-_Generated: 2026-05-19_
+_Generated: 2026-06-02_
 
 ## Goal
 
-Design and implement the full auth & user system for Ghoomii — a Flutter + Supabase travel app. This includes Supabase-based authentication (email/password + Google OAuth active at launch; phone OTP + Apple Sign In built but hidden in UI), a user profile system, mandatory-but-skippable onboarding (Home City → Travel Style → Travel Persona), trip auto-save on generation, a live profile screen, and a GoRouter auth guard. The full spec has been written and agreed upon. Nothing has been built yet — this session was purely planning and spec writing.
+Complete and verify the auth + user system for Ghoomii (Spec 05). This session focused on debugging and fixing the full signup → onboarding → home flow that was already coded but not working.
 
 ---
 
 ## Current State
 
-**Spec complete. No code written yet.**
+**Auth flow is fully working end-to-end.**
 
-- Spec saved at: `.claude/specs/05-auth-and-user-system.md` — fully detailed, ready to implement
-- Branch: `dev`
-- No `supabase_flutter` package in `pubspec.yaml` yet
-- No auth screens exist (`/login`, `/signup`, `/onboarding` routes don't exist)
-- No router guard exists
-- `trips` table exists but missing: `status`, `visibility`, `itinerary_json`, `title`, `root_place_id`, `total_days`, `start_date`, `end_date` columns
-- `user_profiles` table does not exist yet
-- Profile screen (`mobile/lib/features/profile/profile_screen.dart`) is a skeleton with placeholder social stats (followers/following) that need to be stripped and replaced with live data
+- Signup → onboarding (3 pages) → home ✓
+- Login → home (skips onboarding for returning users) ✓
+- Logout (Profile screen "Sign Out" button) → login screen ✓
+- Onboarding: single-select home city, multi-select travel style (max 3), multi-select persona ✓
+- Skip for Now and Let's Go both navigate correctly ✓
+- `handle_new_user` trigger creates `user_profiles` row on signup ✓
+
+**Debug print still in router** — remove before merging:
+`mobile/lib/core/router/app_router.dart` — `_redirect` function has a `debugPrint('[redirect] ...')` line that was added for diagnosis. Remove it.
 
 ---
 
 ## Files Being Edited
 
-None were modified this session. The following will be created/modified when implementation begins:
-
-**New files:**
-- `supabase/migrations/20260519_auth_user_profiles.sql`
-- `mobile/lib/core/config/app_config.dart`
-- `mobile/lib/core/providers/auth_providers.dart`
-- `mobile/lib/services/auth_service.dart`
-- `mobile/lib/services/user_profile_service.dart`
-- `mobile/lib/services/trip_persistence_service.dart`
-- `mobile/lib/models/user_models.dart`
-- `mobile/lib/models/saved_trip.dart`
-- `mobile/lib/features/auth/login_screen.dart`
-- `mobile/lib/features/auth/signup_screen.dart`
-- `mobile/lib/features/onboarding/onboarding_flow.dart`
-
-**Modified files:**
-- `mobile/pubspec.yaml` — add supabase_flutter, google_sign_in, sign_in_with_apple
-- `mobile/lib/main.dart` — Supabase.initialize() before runApp
-- `mobile/lib/core/router/app_router.dart` — /login, /signup, /onboarding + redirect guard
-- `mobile/lib/features/profile/profile_screen.dart` — replace skeleton with live data
-- `mobile/lib/features/home/home_screen.dart` — replace hardcoded TripCards with live SavedTrip list
-- `mobile/lib/services/trip_service.dart` — add auth header + auto-save after generation
-- `mobile/lib/services/location_service.dart` — add auth header
+- `mobile/lib/core/router/app_router.dart` — added `refresh()` method to `GoRouterAuthNotifier`; added debug print in `_redirect` (**remove the debugPrint**)
+- `mobile/lib/main.dart` — added `ref.listen(userProfileProvider, ...)` in `build` to re-trigger router when profile loads; added `auth_providers.dart` import
+- `mobile/lib/features/onboarding/onboarding_flow.dart` — multi-select styles/personas, single city, fixed `_saveAndFinish` to use `Supabase.instance.client.auth.currentUser` + `ref.invalidate(userProfileProvider)` before navigating
+- `mobile/lib/models/user_models.dart` — `travelStyle` and `travelPersona` changed from `String?` to `List<String>?`
+- `mobile/lib/services/user_profile_service.dart` — `saveOnboardingData` accepts `List<String>?` for style/persona
+- `mobile/lib/features/profile/profile_screen.dart` — preference chips changed from single value to `Wrap` of list items
+- `supabase/migrations/20260601_auth_user_profiles.sql` — added `SET search_path = public` to `handle_new_user` function (critical bug fix)
+- `supabase/migrations/20260602_onboarding_multiselect.sql` — new migration: `travel_style` and `travel_persona` changed from `text` to `text[]`
 
 ---
 
 ## What We Tried That Failed
 
-Nothing — this was a planning-only session. No dead ends.
+- **`ref.read(currentUserProvider)` in `_saveAndFinish`** — `currentUserProvider` reads from `authStateProvider` (a StreamProvider). Right after signup the stream hasn't emitted yet, so it returns null and the function exits early. Fixed by reading directly from `Supabase.instance.client.auth.currentUser`.
+
+- **Router redirect firing too early** — On signup, the auth state change fires immediately, redirect runs, but `userProfileProvider` is still `AsyncLoading` so `.value` is null, `profile != null` is false, user falls through to home without hitting onboarding. Fixed by adding `ref.listen(userProfileProvider, ...)` in `GhoomiiApp.build` to call `_authNotifier.refresh()` when profile data arrives.
+
+- **Redirect loop after completing onboarding** — After `completeOnboarding()`, `context.goNamed('home')` ran but the cached `userProfileProvider` still had `onboarding_complete = false`, causing the redirect to immediately send the user back to onboarding. Fixed by calling `ref.invalidate(userProfileProvider)` before navigating.
+
+- **`handle_new_user` trigger: "database error saving new user"** — Trigger runs in the `auth` schema context. Without `SET search_path = public`, it can't find the `user_profiles` table (which is in `public`). Fixed by adding `SET search_path = public` to the function definition.
 
 ---
 
 ## Next Step
 
-Start implementation in this order:
+**Remove the debug print** from `mobile/lib/core/router/app_router.dart` in `_redirect`:
+```dart
+debugPrint('[redirect] loc=$loc profileState=...');  // delete this line
+```
 
-1. **DB migration** — create `supabase/migrations/20260519_auth_user_profiles.sql`:
-   - `user_profiles` table with trigger (see spec for full SQL)
-   - `ALTER TABLE trips ADD COLUMN status / title / root_place_id / total_days / start_date / end_date / itinerary_json / visibility`
-   - RLS policies on `user_profiles` and `trips`
-   - Run `supabase db reset` then `supabase gen types typescript --local 2>/dev/null > types/database.types.ts`
-
-2. **`pubspec.yaml`** — add three packages, run `flutter pub get`
-
-3. **`app_config.dart`** — Supabase URL + anon key (values from `supabase/.env.local`)
-
-4. **`main.dart`** — `Supabase.initialize()` before `runApp`
-
-5. **Service layer** in order: `auth_service.dart` → `auth_providers.dart` → `user_profile_service.dart` → `trip_persistence_service.dart`
-
-6. **Auth screens**: `login_screen.dart`, `signup_screen.dart`
-
-7. **Router guard** + new routes in `app_router.dart`
-
-8. **`onboarding_flow.dart`** — 3-page PageView, skippable at every step
-
-9. **Profile screen** rewrite
-
-10. **Home screen** live trips + auth headers on HTTP services
+Then commit all auth work to `dev` and move to the next feature. Candidates:
+- Trip auto-save after generation (writes to `trips` + `itinerary_json` on `TripService.generateItinerary`)
+- "Continue Trip" on home screen (reads saved trips from `savedTripsProvider`)
+- Memory saving on `LocationReachedScreen`
 
 ---
 
 ## Additional Context
 
-**Key design decisions (do not reverse without user confirmation):**
-
-- `visibility text DEFAULT 'private'` on `trips` from day one — future social pivot = RLS policy update only, zero schema migration needed
-- Onboarding is **skippable at every step** ("Skip for Now" top-right) — progressive disclosure, not a gate. Skipping calls `completeOnboarding()` with partial data so router guard doesn't re-fire
-- `preferences jsonb` column on `user_profiles` (not individual enum columns) — future preference keys are just new JSON keys, no migrations
-- Phone OTP + Apple Sign In: full methods in `auth_service.dart`, zero UI exposure until external providers are configured
-- Auto-save is **silent-fail** — `TripService.generateItinerary` saves to DB after success but `.catchError((_) {})` — user always gets their itinerary even if DB write fails
-- `trip_generate` ignores preferences for now — falls back to existing defaults (8hr day budget, balanced scoring) when travelStyle/travelPersona are null
-- Profile screen: strip placeholder followers/following stats; replace with Trips count + Places Visited count
-
-**Auth methods at launch:**
-| Method | Status |
-|---|---|
-| Email/password | Active — build full UI |
-| Google OAuth | Active — needs Google Cloud Console config (SHA-1 fingerprint + OAuth client ID in Supabase dashboard) |
-| Phone OTP | Hidden — service layer only |
-| Apple Sign In | Hidden — service layer only |
-
-**Stack reminders:**
-- State: Riverpod — `ConsumerWidget` / `ConsumerStatefulWidget`
-- Routing: GoRouter named routes — `context.goNamed('login')`, not string literals
-- HTTP: `http` package via service files — never call APIs from widgets
-- Android emulator localhost: `api_config.dart` resolves to `10.0.2.2` — don't hardcode host
-- After any migration: `supabase db reset` + `supabase gen types typescript --local 2>/dev/null > types/database.types.ts`
-
-**Full spec:** `.claude/specs/05-auth-and-user-system.md` — read this before starting. Has all SQL, all Dart snippets, complete screen specs, and the full file list.
+- `supabase db reset` must be run to apply the two new migrations before testing on a fresh DB
+- `travel_style` and `travel_persona` are now `text[]` columns — the Supabase Flutter client serialises `List<String>` directly, no manual JSON needed
+- The onboarding city search hits the `autocomplete` edge function — needs `supabase functions serve` running to work; skipping city is fine without it
+- `types/database.types.ts` has NOT been regenerated after the new migrations — run `supabase gen types typescript --local 2>/dev/null > types/database.types.ts` if any TS edge function touches `user_profiles`

@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/providers/auth_providers.dart';
+import '../../models/saved_trip.dart';
 import '../../shared/widgets/cards.dart';
 import '../memories/memories_screen.dart';
 import '../profile/profile_screen.dart';
@@ -18,7 +21,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   final List<Widget> _pages = [
     const HomeContent(),
-    const Center(child: Text('Explore')), // Placeholder
+    const Center(child: Text('Explore')),
     const MemoriesScreen(),
     const ProfileScreen(),
   ];
@@ -78,20 +81,23 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
-class HomeContent extends StatelessWidget {
+class HomeContent extends ConsumerWidget {
   const HomeContent({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final profileAsync = ref.watch(userProfileProvider);
+    final tripsAsync = ref.watch(savedTripsProvider);
+
     return SafeArea(
       child: SingleChildScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _buildTopBar(context),
+            _buildTopBar(context, profileAsync),
             _buildSearchSection(context),
             const SizedBox(height: AppSpacing.sectionGap),
-            _buildContinueTripsSection(context),
+            _buildContinueTripsSection(context, tripsAsync),
             const SizedBox(height: AppSpacing.sectionGap),
             _buildRecommendedSection(context),
             const SizedBox(height: AppSpacing.sectionGap),
@@ -103,7 +109,9 @@ class HomeContent extends StatelessWidget {
     );
   }
 
-  Widget _buildTopBar(BuildContext context) {
+  Widget _buildTopBar(BuildContext context, AsyncValue profileAsync) {
+    final avatarUrl = profileAsync.value?.avatarUrl;
+
     return Padding(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.screenMargin,
@@ -115,15 +123,17 @@ class HomeContent extends StatelessWidget {
           Text(
             'ghoomii',
             style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-              color: AppColors.primary,
-              fontWeight: FontWeight.w700,
-            ),
+                  color: AppColors.primary,
+                  fontWeight: FontWeight.w700,
+                ),
           ),
-          const CircleAvatar(
+          CircleAvatar(
             radius: 16,
-            backgroundImage: NetworkImage(
-              'https://ui-avatars.com/api/?name=User&background=3D6EFF&color=fff',
-            ),
+            backgroundImage: avatarUrl != null ? NetworkImage(avatarUrl) : null,
+            backgroundColor: AppColors.primary.withValues(alpha: 0.1),
+            child: avatarUrl == null
+                ? const Icon(Icons.person, size: 18, color: AppColors.primary)
+                : null,
           ),
         ],
       ),
@@ -144,7 +154,10 @@ class HomeContent extends StatelessWidget {
     );
   }
 
-  Widget _buildContinueTripsSection(BuildContext context) {
+  Widget _buildContinueTripsSection(
+    BuildContext context,
+    AsyncValue<List<SavedTrip>> tripsAsync,
+  ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -161,9 +174,10 @@ class HomeContent extends StatelessWidget {
               ),
               Text(
                 'See all',
-                style: Theme.of(
-                  context,
-                ).textTheme.bodyMedium?.copyWith(color: AppColors.primary),
+                style: Theme.of(context)
+                    .textTheme
+                    .bodyMedium
+                    ?.copyWith(color: AppColors.primary),
               ),
             ],
           ),
@@ -171,23 +185,41 @@ class HomeContent extends StatelessWidget {
         const SizedBox(height: 16),
         SizedBox(
           height: 200,
-          child: ListView(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.screenMargin,
-            ),
-            scrollDirection: Axis.horizontal,
-            children: const [
-              TripCard(
-                tripName: 'Kyoto Autumn',
-                dateRange: 'Nov 12 - Nov 18',
-                progress: 0.4,
-              ),
-              TripCard(
-                tripName: 'Paris Getaway',
-                dateRange: 'Dec 05 - Dec 10',
-                progress: 0.1,
-              ),
-            ],
+          child: tripsAsync.when(
+            loading: () => const Center(child: CircularProgressIndicator()),
+            error: (_, __) => const SizedBox.shrink(),
+            data: (trips) {
+              if (trips.isEmpty) {
+                return Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.screenMargin,
+                  ),
+                  child: Center(
+                    child: Text(
+                      'No trips yet — plan your first!',
+                      style: TextStyle(color: AppColors.textMuted, fontSize: 14),
+                    ),
+                  ),
+                );
+              }
+              return ListView.builder(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.screenMargin,
+                ),
+                scrollDirection: Axis.horizontal,
+                itemCount: trips.length,
+                itemBuilder: (context, i) {
+                  final trip = trips[i];
+                  return TripCard(
+                    tripName: trip.title ?? 'Unnamed Trip',
+                    dateRange: trip.totalDays != null
+                        ? '${trip.totalDays} days'
+                        : 'Draft',
+                    progress: trip.status == 'active' ? 0.5 : 0.0,
+                  );
+                },
+              );
+            },
           ),
         ),
       ],
@@ -246,7 +278,10 @@ class HomeContent extends StatelessWidget {
           padding: const EdgeInsets.symmetric(
             horizontal: AppSpacing.screenMargin,
           ),
-          child: Text('Recents', style: Theme.of(context).textTheme.titleLarge),
+          child: Text(
+            'Recents',
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
         ),
         const SizedBox(height: 16),
         SizedBox(

@@ -683,36 +683,57 @@ export type Database = {
       trips: {
         Row: {
           created_at: string | null
+          end_date: string | null
           end_place_id: string | null
           id: string
+          itinerary_json: Json | null
           region: string | null
+          root_place_id: string | null
+          start_date: string | null
           start_place_id: string | null
+          status: string
+          title: string | null
           total_days: number | null
           trip_type: string | null
           updated_at: string | null
           user_id: string
+          visibility: string
         }
         Insert: {
           created_at?: string | null
+          end_date?: string | null
           end_place_id?: string | null
           id?: string
+          itinerary_json?: Json | null
           region?: string | null
+          root_place_id?: string | null
+          start_date?: string | null
           start_place_id?: string | null
+          status?: string
+          title?: string | null
           total_days?: number | null
           trip_type?: string | null
           updated_at?: string | null
           user_id: string
+          visibility?: string
         }
         Update: {
           created_at?: string | null
+          end_date?: string | null
           end_place_id?: string | null
           id?: string
+          itinerary_json?: Json | null
           region?: string | null
+          root_place_id?: string | null
+          start_date?: string | null
           start_place_id?: string | null
+          status?: string
+          title?: string | null
           total_days?: number | null
           trip_type?: string | null
           updated_at?: string | null
           user_id?: string
+          visibility?: string
         }
         Relationships: [
           {
@@ -723,8 +744,68 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "trips_root_place_id_fkey"
+            columns: ["root_place_id"]
+            isOneToOne: false
+            referencedRelation: "places"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "trips_start_place_id_fkey"
             columns: ["start_place_id"]
+            isOneToOne: false
+            referencedRelation: "places"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_profiles: {
+        Row: {
+          age: number | null
+          avatar_url: string | null
+          created_at: string | null
+          display_name: string
+          home_city: string | null
+          home_city_place_id: string | null
+          id: string
+          onboarding_complete: boolean
+          preferences: Json | null
+          travel_persona: string | null
+          travel_style: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          age?: number | null
+          avatar_url?: string | null
+          created_at?: string | null
+          display_name: string
+          home_city?: string | null
+          home_city_place_id?: string | null
+          id: string
+          onboarding_complete?: boolean
+          preferences?: Json | null
+          travel_persona?: string | null
+          travel_style?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          age?: number | null
+          avatar_url?: string | null
+          created_at?: string | null
+          display_name?: string
+          home_city?: string | null
+          home_city_place_id?: string | null
+          id?: string
+          onboarding_complete?: boolean
+          preferences?: Json | null
+          travel_persona?: string | null
+          travel_style?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_profiles_home_city_place_id_fkey"
+            columns: ["home_city_place_id"]
             isOneToOne: false
             referencedRelation: "places"
             referencedColumns: ["id"]

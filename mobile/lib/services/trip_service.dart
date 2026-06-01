@@ -4,8 +4,16 @@ import 'package:http/http.dart' as http;
 
 import '../core/config/api_config.dart';
 import '../models/trip_models.dart';
+import 'auth_service.dart';
+import 'trip_persistence_service.dart';
 
 class TripService {
+  static Map<String, String> get _headers => {
+        'Content-Type': 'application/json',
+        if (AuthService.accessToken != null)
+          'Authorization': 'Bearer ${AuthService.accessToken}',
+      };
+
   static Future<TripItinerary> generateItinerary({
     required String rootPlaceId,
     String? startPlaceId,
@@ -21,7 +29,7 @@ class TripService {
     );
     final res = await http.post(
       Uri.parse(ApiConfig.tripGenerate),
-      headers: {'Content-Type': 'application/json'},
+      headers: _headers,
       body: jsonEncode({
         'root_place_id': rootPlaceId,
         'days': days,
@@ -41,7 +49,20 @@ class TripService {
     if (decoded is! Map<String, dynamic>) {
       throw Exception('Invalid response format');
     }
-    return TripItinerary.fromJson(decoded);
+
+    final itinerary = TripItinerary.fromJson(decoded);
+
+    final userId = AuthService.currentUser?.id;
+    if (userId != null) {
+      TripPersistenceService.saveTrip(
+        userId: userId,
+        rootPlaceId: rootPlaceId,
+        totalDays: days,
+        itineraryJson: decoded,
+      ).catchError((_) => '');
+    }
+
+    return itinerary;
   }
 
   static Future<List<PlaceChild>> fetchChildren({
@@ -50,7 +71,7 @@ class TripService {
   }) async {
     final res = await http.post(
       Uri.parse(ApiConfig.regionChildren),
-      headers: {'Content-Type': 'application/json'},
+      headers: _headers,
       body: jsonEncode({'parent_place_id': parentPlaceId, 'node_kind': nodeKind}),
     );
 

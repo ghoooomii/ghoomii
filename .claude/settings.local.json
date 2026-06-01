@@ -27,7 +27,8 @@
       "Bash(git push *)",
       "Bash(git pull *)",
       "Bash(Get-ChildItem -Path \"C:\\\\Users\\\\XZNON\\\\ghoomii\" -Directory)",
-      "Bash(Select-Object Name)"
+      "Bash(Select-Object Name)",
+      "PowerShell(docker exec supabase_db_ghoomii *)"
     ]
   },
   "skillOverrides": {

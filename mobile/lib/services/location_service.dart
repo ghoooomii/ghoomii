@@ -3,11 +3,19 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../core/config/api_config.dart';
+import 'auth_service.dart';
 
 class LocationService {
+  static Map<String, String> get _headers => {
+        'Content-Type': 'application/json',
+        if (AuthService.accessToken != null)
+          'Authorization': 'Bearer ${AuthService.accessToken}',
+      };
+
   static Future<List<Map<String, dynamic>>> autocomplete(String query) async {
     final res = await http.get(
       Uri.parse("${ApiConfig.autocomplete}?q=$query"),
+      headers: _headers,
     );
 
     if (res.statusCode != 200) {
@@ -20,6 +28,7 @@ class LocationService {
   static Future<List<Map<String, dynamic>>> autocompleteStart(String query) async {
     final res = await http.get(
       Uri.parse("${ApiConfig.autocomplete}?q=$query&mode=start"),
+      headers: _headers,
     );
 
     if (res.statusCode != 200) {
@@ -45,7 +54,7 @@ class LocationService {
 
     final res = await http.post(
       Uri.parse(ApiConfig.searchPlaces),
-      headers: {"Content-Type": "application/json"},
+      headers: _headers,
       body: jsonEncode(payload),
     );
 

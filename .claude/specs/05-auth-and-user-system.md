@@ -2,7 +2,7 @@
 
 ## Overview
 
-Adds full authentication and a user identity layer to Ghoomii. Users can sign up and log in via **email/password** or **Google OAuth** (active at launch). **Phone OTP** and **Apple Sign In** are built into the service layer but hidden in the UI until external providers are configured. After signup, users are routed through a **3-screen onboarding flow** (Home City → Travel Style → Travel Persona) that is **skippable at any point** — preferences are captured progressively, not as a gate. Trips auto-save on successful generation and are scoped to the authenticated user. Profile screen is replaced with a live, data-driven view.
+Adds full authentication and a user identity layer to Ghoomii. Users can sign up and log in via **email/password** (active at launch). **Google OAuth**, **Phone OTP**, and **Apple Sign In** are built into the service layer but hidden in the UI until external providers are configured. After signup, users are routed through a **3-screen onboarding flow** (Home City → Travel Style → Travel Persona) that is **skippable at any point** — preferences are captured progressively, not as a gate. Trips auto-save on successful generation and are scoped to the authenticated user. Profile screen is replaced with a live, data-driven view.
 
 ---
 
@@ -22,6 +22,7 @@ Adds full authentication and a user identity layer to Ghoomii. Users can sign up
 | Social feeds, followers, following | Future scope — DB designed today to support it cheaply |
 | Trip sharing (share link / deep link) | Future scope |
 | Preference-driven trip generation | Deferred — fields captured, not wired to `trip_generate` yet |
+| Google OAuth UI | Built in service layer, hidden until Google Cloud Console + Supabase dashboard configured |
 | Phone OTP UI | Built in service layer, hidden in login screen |
 | Apple Sign In UI | Built in service layer, hidden until Apple Developer config done |
 | Push notifications | Out of scope |
@@ -151,8 +152,8 @@ Edge Functions continue running with `verify_jwt = false` (backend utility calls
 
 ```yaml
 supabase_flutter: ^2.x        # Supabase client + auth
-google_sign_in: ^6.x          # Google OAuth
 sign_in_with_apple: ^6.x      # Apple Sign In (built, hidden in UI)
+# google_sign_in: ^6.x        # deferred — add when Google Cloud Console configured
 ```
 
 ### Supabase Initialization (`main.dart`)
@@ -177,7 +178,7 @@ Supabase URL and anon key go in `lib/core/config/app_config.dart` (new file, sep
 ```
 signUpWithEmail(email, password, displayName) → User
 signInWithEmail(email, password) → User
-signInWithGoogle() → User
+signInWithGoogle() → User         // built, not exposed in UI (deferred)
 signInWithApple() → User          // built, not exposed in UI
 signInWithPhone(phone) → void     // sends OTP, not exposed in UI
 verifyOtp(phone, token) → User    // not exposed in UI
@@ -254,7 +255,6 @@ App start
             └─ onboarding_complete = true  → /  (home)
 
 /login
-  ├─ "Continue with Google" → Google OAuth → router redirect
   ├─ email + password → signInWithEmail → router redirect
   └─ "Don't have an account?" → /signup
 
@@ -298,8 +298,7 @@ redirect: (context, state) {
 - Email + Password fields
 - "Forgot password?" → `supabase.auth.resetPasswordForEmail` (deep link handling is future work)
 - "Sign In" button
-- Divider "or"
-- "Continue with Google" button
+- ~~"Continue with Google"~~ hidden (deferred — needs Google Cloud Console config)
 - ~~"Continue with Apple"~~ hidden
 - ~~"Continue with Phone"~~ hidden
 - "Don't have an account? **Sign up**" → `/signup`
@@ -463,7 +462,7 @@ class SavedTrip {
 ### Modified files
 | File | Change |
 |---|---|
-| `mobile/pubspec.yaml` | Add supabase_flutter, google_sign_in, sign_in_with_apple |
+| `mobile/pubspec.yaml` | Add supabase_flutter, sign_in_with_apple |
 | `mobile/lib/main.dart` | Supabase.initialize() |
 | `mobile/lib/core/router/app_router.dart` | /login, /signup, /onboarding routes + redirect guard |
 | `mobile/lib/features/profile/profile_screen.dart` | Live data, strip placeholder social stats |
@@ -481,10 +480,12 @@ class SavedTrip {
 
 3. **Password reset deep links** — `resetPasswordForEmail` works but the redirect URL handling (Universal Links on iOS, App Links on Android) needs manifest setup. Stub the button, full flow is future work.
 
-4. **Google OAuth config steps** (not code, just setup):
-   - `google-services.json` (Android) + `GoogleService-Info.plist` (iOS)
-   - SHA-1 fingerprint in Google Cloud Console
-   - OAuth client ID registered in Supabase dashboard → Auth → Providers → Google
+4. **Google OAuth (deferred)** — service method `signInWithGoogle()` is built but not wired to UI. To activate later:
+   - Add `google_sign_in: ^6.x` to `pubspec.yaml`
+   - Add `google-services.json` (Android) + `GoogleService-Info.plist` (iOS)
+   - Register SHA-1 fingerprint in Google Cloud Console
+   - Register OAuth client ID in Supabase dashboard → Auth → Providers → Google
+   - Un-hide the "Continue with Google" button in `login_screen.dart`
 
 5. **Public trips feed** — `visibility` column is ready. When social launches: update RLS to allow `SELECT WHERE visibility = 'public'`, add a feed query, add a toggle in the itinerary screen. No schema changes needed.
 

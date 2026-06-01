@@ -236,13 +236,18 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
                   variant: CustomButtonVariant.success,
                   onPressed: _firstNonTransitDay == null
                       ? null
-                      : () => context.pushNamed(
-                          'start-day',
-                          extra: StartDayScreenArgs(
-                            day: _firstNonTransitDay!,
-                            rootPlaceName: _args.rootPlaceName,
-                          ),
-                        ),
+                      : () {
+                          final idx = _args.itinerary.days.indexOf(_firstNonTransitDay!);
+                          context.pushNamed(
+                            'start-day',
+                            extra: StartDayScreenArgs(
+                              day: _firstNonTransitDay!,
+                              dayIndex: idx,
+                              allDays: _args.itinerary.days,
+                              rootPlaceName: _args.rootPlaceName,
+                            ),
+                          );
+                        },
                 ),
               ),
             ],

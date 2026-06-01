@@ -20,5 +20,6 @@
     "fs",
     "http",
     "net"
-  ]
+  ],
+  "editor.fontFamily": "Cascadia Mono, 'Courier New', monospace"
 }

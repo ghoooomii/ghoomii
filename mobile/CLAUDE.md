@@ -49,9 +49,9 @@ All routes live in `lib/core/router/app_router.dart`. Navigate via named routes:
 | `/place-scope`      | PlaceScopeScreen      | live     |
 | `/add-place`        | AddPlaceScreen        | live     |
 | `/start-day`        | StartDayScreen        | live     |
-| `/live-nav`         | LiveNavigationScreen  | skeleton |
-| `/location-reached` | LocationReachedScreen | skeleton |
-| `/day-summary`      | DaySummaryScreen      | skeleton |
+| `/live-nav`         | LiveNavigationScreen  | live     |
+| `/location-reached` | LocationReachedScreen | live     |
+| `/day-summary`      | DaySummaryScreen      | live     |
 | `/final-completion` | FinalCompletionScreen | skeleton |
 | `/memories`         | MemoriesScreen        | skeleton |
 | `/profile`          | ProfileScreen         | skeleton |
@@ -74,6 +74,7 @@ All routes live in `lib/core/router/app_router.dart`. Navigate via named routes:
 
 - **Android emulator localhost:** `api_config.dart` resolves to `10.0.2.2` on Android and `127.0.0.1` on everything else. Never hardcode the host.
 - **`api_config.dart`'s `placeDetails` getter** has no matching Edge Function — calling it returns 404.
+- **Nav args chain:** `StartDayScreenArgs` → `LiveNavScreenArgs` → `DaySummaryArgs` all carry `allDays: List<ItineraryDay>` + `dayIndex` + `rootPlaceName` so `DaySummaryScreen` can launch the next day's `StartDayScreen` without going back to the itinerary.
 - **GoRouter `extra` for typed args:** complex screens receive an `*Args` object via `s.extra`. Cast explicitly in the route builder: `s.extra as ItineraryScreenArgs`. Never use query params for multi-field screen state.
 - **Navigation return values:** `context.pushNamed()` returns `null` on back. Guard regeneration calls with `if (result is ExpectedType && mounted)` — do not regenerate on null.
 - **Tests are stubs** — `test/widget_test.dart` is the default Flutter counter test. Do not rely on it to verify feature correctness.

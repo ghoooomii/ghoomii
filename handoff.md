@@ -1,71 +1,116 @@
 # Session Handoff
-_Generated: 2026-05-12_
+_Generated: 2026-05-19_
 
 ## Goal
 
-Build the **Trip Start Page** (`StartDayScreen`) for the Ghoomii travel app — wiring it with real Day 1 itinerary data from `trip_generate`, replacing the hardcoded skeleton with a live Google Maps view, custom canvas-drawn markers (T2/T3 differentiated), a straight-line polyline connecting stops, and a scrollable stop list showing travel time + distance per place. This is spec 04 (`/.claude/specs/04-trip-start-page.md`) on the `features/trip-start` branch.
+Design and implement the full auth & user system for Ghoomii — a Flutter + Supabase travel app. This includes Supabase-based authentication (email/password + Google OAuth active at launch; phone OTP + Apple Sign In built but hidden in UI), a user profile system, mandatory-but-skippable onboarding (Home City → Travel Style → Travel Persona), trip auto-save on generation, a live profile screen, and a GoRouter auth guard. The full spec has been written and agreed upon. Nothing has been built yet — this session was purely planning and spec writing.
+
+---
 
 ## Current State
 
-**Working:**
-- `StartDayScreen` receives real `ItineraryDay` data via `StartDayScreenArgs` passed from `ItineraryScreen`'s "Let's Go →" button
-- Google Maps renders with the hub centered, polyline connecting hub → P1 → P2 → ... Pn (single path, confirmed working)
-- Custom canvas-drawn markers implemented and working:
-  - Hub → blue diamond with "H"
-  - T2 stops → solid blue filled circle with stop number
-  - T3 stops → white circle with coral border + stop number
-- Markers just resized from 52px → 32px (user said they were too big — this is the last change, not yet tested)
-- Stop list below map shows hub row + place rows with tier badge, travel time, and distance
-- "Let's Go →" button in `ItineraryScreen` is disabled when all days are transit
-- `trip_generate` backend now returns `latitude`/`longitude` on each place and hub in the response
-- `google_maps_flutter: ^2.9.0` added to pubspec, Maps API key wired in AndroidManifest + iOS AppDelegate
+**Spec complete. No code written yet.**
 
-**Not yet committed (last 2 changes):**
-- Marker resize (52px → 32px) in `start_day_screen.dart`
-- User has not confirmed the resize looks correct yet
+- Spec saved at: `.claude/specs/05-auth-and-user-system.md` — fully detailed, ready to implement
+- Branch: `dev`
+- No `supabase_flutter` package in `pubspec.yaml` yet
+- No auth screens exist (`/login`, `/signup`, `/onboarding` routes don't exist)
+- No router guard exists
+- `trips` table exists but missing: `status`, `visibility`, `itinerary_json`, `title`, `root_place_id`, `total_days`, `start_date`, `end_date` columns
+- `user_profiles` table does not exist yet
+- Profile screen (`mobile/lib/features/profile/profile_screen.dart`) is a skeleton with placeholder social stats (followers/following) that need to be stripped and replaced with live data
 
-**Pending / Not started:**
-- `LiveNavigationScreen` (`/live-nav`) — still a skeleton, "Start →" button lands here
-- Home screen "Continue Day 2" prompt for returning users
-- Option D (PNG asset markers for T2/T3) noted for later
+---
 
 ## Files Being Edited
 
-- `mobile/lib/features/navigation/start_day_screen.dart` — full rewrite complete; last change was marker size reduction (32px canvas, 10pt font). Uses `dart:ui` PictureRecorder for canvas markers, `StatefulWidget` for async marker build + GoogleMapController
-- `mobile/lib/models/trip_models.dart` — added `latitude`/`longitude` to `ItineraryPlace`, `hubLatitude`/`hubLongitude` to `ItineraryDay`, added `StartDayScreenArgs` class
-- `mobile/lib/features/itinerary/trip_itinerary_screen.dart` — "Let's Go →" wired with `_firstNonTransitDay` getter + `StartDayScreenArgs`; `CustomButton.onPressed` now accepts `VoidCallback?`
-- `mobile/lib/shared/widgets/buttons.dart` — `onPressed` changed from `VoidCallback` to `VoidCallback?` to support disabled state
-- `mobile/lib/core/router/app_router.dart` — `/start-day` route updated to cast `state.extra as StartDayScreenArgs`
-- `mobile/pubspec.yaml` — `google_maps_flutter: ^2.9.0` added
-- `mobile/android/app/src/main/AndroidManifest.xml` — Maps API key added (real key filled in by user)
-- `mobile/ios/Runner/AppDelegate.swift` — `GMSServices.provideAPIKey(...)` added with real key
-- `supabase/functions/trip_generate/day_allocator.ts` — `spokeToPlace()` now includes `latitude`/`longitude`; type definition updated
+None were modified this session. The following will be created/modified when implementation begins:
+
+**New files:**
+- `supabase/migrations/20260519_auth_user_profiles.sql`
+- `mobile/lib/core/config/app_config.dart`
+- `mobile/lib/core/providers/auth_providers.dart`
+- `mobile/lib/services/auth_service.dart`
+- `mobile/lib/services/user_profile_service.dart`
+- `mobile/lib/services/trip_persistence_service.dart`
+- `mobile/lib/models/user_models.dart`
+- `mobile/lib/models/saved_trip.dart`
+- `mobile/lib/features/auth/login_screen.dart`
+- `mobile/lib/features/auth/signup_screen.dart`
+- `mobile/lib/features/onboarding/onboarding_flow.dart`
+
+**Modified files:**
+- `mobile/pubspec.yaml` — add supabase_flutter, google_sign_in, sign_in_with_apple
+- `mobile/lib/main.dart` — Supabase.initialize() before runApp
+- `mobile/lib/core/router/app_router.dart` — /login, /signup, /onboarding + redirect guard
+- `mobile/lib/features/profile/profile_screen.dart` — replace skeleton with live data
+- `mobile/lib/features/home/home_screen.dart` — replace hardcoded TripCards with live SavedTrip list
+- `mobile/lib/services/trip_service.dart` — add auth header + auto-save after generation
+- `mobile/lib/services/location_service.dart` — add auth header
+
+---
 
 ## What We Tried That Failed
 
-- **Bearing-sort + closing loop on polyline** — Sorted places clockwise by bearing from hub and added hub at end to close the loop. This made the path look like individual spokes radiating from the hub because the closing segment (last place → hub) crossed other segments. Reverted to simple sequential chain without closing.
-- **Hot reload for polyline fix** — Polyline changes weren't reflected after hot reload because `GoogleMapController` caches state. Always needs full restart (`R`) for map changes.
-- **52px marker size** — Too large, looked out of place. Reduced to 32px.
+Nothing — this was a planning-only session. No dead ends.
+
+---
 
 ## Next Step
 
-**Confirm the 32px marker resize looks good on device**, then commit:
-```sh
-git add mobile/lib/features/navigation/start_day_screen.dart
-git commit -m "feat: resize map markers to 32px for cleaner map look"
-git push -u origin features/trip-start
-```
-Note: previous push attempts used `git push -u features/trip-start` (wrong — missing `origin`). Correct command is `git push -u origin features/trip-start`.
+Start implementation in this order:
 
-After commit, the natural next feature is **LiveNavigationScreen** (`/live-nav`) — spec 05. Use `/create-spec-ghoomii` to create the spec before implementing. The "Start →" button in `StartDayScreen` already navigates there.
+1. **DB migration** — create `supabase/migrations/20260519_auth_user_profiles.sql`:
+   - `user_profiles` table with trigger (see spec for full SQL)
+   - `ALTER TABLE trips ADD COLUMN status / title / root_place_id / total_days / start_date / end_date / itinerary_json / visibility`
+   - RLS policies on `user_profiles` and `trips`
+   - Run `supabase db reset` then `supabase gen types typescript --local 2>/dev/null > types/database.types.ts`
+
+2. **`pubspec.yaml`** — add three packages, run `flutter pub get`
+
+3. **`app_config.dart`** — Supabase URL + anon key (values from `supabase/.env.local`)
+
+4. **`main.dart`** — `Supabase.initialize()` before `runApp`
+
+5. **Service layer** in order: `auth_service.dart` → `auth_providers.dart` → `user_profile_service.dart` → `trip_persistence_service.dart`
+
+6. **Auth screens**: `login_screen.dart`, `signup_screen.dart`
+
+7. **Router guard** + new routes in `app_router.dart`
+
+8. **`onboarding_flow.dart`** — 3-page PageView, skippable at every step
+
+9. **Profile screen** rewrite
+
+10. **Home screen** live trips + auth headers on HTTP services
+
+---
 
 ## Additional Context
 
-- **Branch:** `features/trip-start` (based off `dev`, not `main`)
-- **Coworker's branch:** `features/drag-drop` — working in parallel, base off `dev` when merging
-- **Existing specs:** `.claude/specs/01` through `04`. Next spec would be `05-live-navigation.md`
-- **Backend is local only:** `supabase functions serve --env-file supabase/.env.local` must be running for `trip_generate` to return real data with lat/lng
-- **`SimulatedMap` widget** (`mobile/lib/shared/widgets/simulated_map.dart`) was NOT deleted — still used by 5 other skeleton screens (`live_navigation_screen.dart`, `day_summary_screen.dart`, `final_completion_screen.dart`, `plan_trip_screen.dart`, `location_details_screen.dart`)
-- **T2 vs T3 visual language:** T2 = solid blue (primary), T3 = white + coral (secondary) border. This pattern is used both on the map markers and in the stop list pins. Keep consistent across future screens.
-- **Option D (PNG asset markers)** was noted by user for later — design T2/T3 pin SVGs, export at 2x/3x, load with `BitmapDescriptor.fromAssetImage`
-- **`flutter analyze`** passes with 6 pre-existing info warnings (all in `location_details_screen.dart`, `location_search_screen.dart`, `trip_service.dart`) — none from our code
+**Key design decisions (do not reverse without user confirmation):**
+
+- `visibility text DEFAULT 'private'` on `trips` from day one — future social pivot = RLS policy update only, zero schema migration needed
+- Onboarding is **skippable at every step** ("Skip for Now" top-right) — progressive disclosure, not a gate. Skipping calls `completeOnboarding()` with partial data so router guard doesn't re-fire
+- `preferences jsonb` column on `user_profiles` (not individual enum columns) — future preference keys are just new JSON keys, no migrations
+- Phone OTP + Apple Sign In: full methods in `auth_service.dart`, zero UI exposure until external providers are configured
+- Auto-save is **silent-fail** — `TripService.generateItinerary` saves to DB after success but `.catchError((_) {})` — user always gets their itinerary even if DB write fails
+- `trip_generate` ignores preferences for now — falls back to existing defaults (8hr day budget, balanced scoring) when travelStyle/travelPersona are null
+- Profile screen: strip placeholder followers/following stats; replace with Trips count + Places Visited count
+
+**Auth methods at launch:**
+| Method | Status |
+|---|---|
+| Email/password | Active — build full UI |
+| Google OAuth | Active — needs Google Cloud Console config (SHA-1 fingerprint + OAuth client ID in Supabase dashboard) |
+| Phone OTP | Hidden — service layer only |
+| Apple Sign In | Hidden — service layer only |
+
+**Stack reminders:**
+- State: Riverpod — `ConsumerWidget` / `ConsumerStatefulWidget`
+- Routing: GoRouter named routes — `context.goNamed('login')`, not string literals
+- HTTP: `http` package via service files — never call APIs from widgets
+- Android emulator localhost: `api_config.dart` resolves to `10.0.2.2` — don't hardcode host
+- After any migration: `supabase db reset` + `supabase gen types typescript --local 2>/dev/null > types/database.types.ts`
+
+**Full spec:** `.claude/specs/05-auth-and-user-system.md` — read this before starting. Has all SQL, all Dart snippets, complete screen specs, and the full file list.

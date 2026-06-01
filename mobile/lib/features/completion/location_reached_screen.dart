@@ -1,17 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../../core/config/api_config.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
+import '../../models/trip_models.dart';
 import '../../shared/widgets/buttons.dart';
 
 class LocationReachedScreen extends StatelessWidget {
-  const LocationReachedScreen({super.key});
+  final LocationReachedArgs args;
+
+  const LocationReachedScreen({super.key, required this.args});
 
   @override
   Widget build(BuildContext context) {
+    final place = args.place;
+
     return Scaffold(
       appBar: AppBar(
-        automaticallyImplyLeading: false, // No back arrow
+        automaticallyImplyLeading: false,
         title: Text(
           "You've Arrived!",
           style: Theme.of(context).textTheme.headlineMedium?.copyWith(
@@ -23,55 +29,86 @@ class LocationReachedScreen extends StatelessWidget {
         elevation: 0,
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(AppSpacing.screenMargin),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const SizedBox(height: AppSpacing.lg),
-            Text('Fushimi Inari Taisha', style: Theme.of(context).textTheme.displayLarge?.copyWith(fontSize: 26)),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                const Icon(Icons.timer_outlined, color: AppColors.textMuted, size: 16),
-                const SizedBox(width: 6),
-                Text(
-                  'Took 23 min',
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: AppColors.textMuted,
-                        fontSize: 14,
-                      ),
+            if (place.photoReference != null)
+              SizedBox(
+                height: 200,
+                width: double.infinity,
+                child: Image.network(
+                  ApiConfig.placePhoto(place.photoReference!),
+                  fit: BoxFit.cover,
+                  errorBuilder: (ctx, err, stack) => Container(color: AppColors.surface),
+                  loadingBuilder: (_, child, progress) => progress == null
+                      ? child
+                      : Container(
+                          color: AppColors.surface,
+                          child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
+                        ),
                 ),
-              ],
-            ),
-            const SizedBox(height: 40),
-            Text('Add a Memory', style: Theme.of(context).textTheme.titleLarge),
-            const SizedBox(height: 16),
-            Container(
-              height: 100,
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.circular(AppRadius.btn),
-              ),
-              child: TextField(
-                maxLines: null,
-                style: Theme.of(context).textTheme.bodyLarge,
-                decoration: InputDecoration.collapsed(
-                  hintText: 'Write about this place...',
-                  hintStyle: Theme.of(context).textTheme.bodyLarge?.copyWith(color: AppColors.textMuted),
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
-            SizedBox(
-              height: 80,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
+              )
+            else
+              Container(height: 200, color: AppColors.surface),
+            Padding(
+              padding: const EdgeInsets.all(AppSpacing.screenMargin),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                   _buildImagePlaceholder(),
-                   _buildImagePlaceholder(),
-                   _buildImagePlaceholder(),
-                   _buildAddImageButton(),
+                  const SizedBox(height: AppSpacing.md),
+                  Text(place.name,
+                      style: Theme.of(context)
+                          .textTheme
+                          .displayLarge
+                          ?.copyWith(fontSize: 26)),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      const Icon(Icons.timer_outlined,
+                          color: AppColors.textMuted, size: 16),
+                      const SizedBox(width: 6),
+                      Text(
+                        '~${_formatTime(place.travelTimeSeconds)} from base',
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                              color: AppColors.textMuted,
+                              fontSize: 14,
+                            ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 40),
+                  Text('Add a Memory',
+                      style: Theme.of(context).textTheme.titleLarge),
+                  const SizedBox(height: 16),
+                  Container(
+                    height: 100,
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: AppColors.surface,
+                      borderRadius: BorderRadius.circular(AppRadius.btn),
+                    ),
+                    child: TextField(
+                      maxLines: null,
+                      style: Theme.of(context).textTheme.bodyLarge,
+                      decoration: InputDecoration.collapsed(
+                        hintText: 'Write about this place...',
+                        hintStyle: Theme.of(context)
+                            .textTheme
+                            .bodyLarge
+                            ?.copyWith(color: AppColors.textMuted),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  SizedBox(
+                    height: 80,
+                    child: ListView(
+                      scrollDirection: Axis.horizontal,
+                      children: [
+                        _buildAddImageButton(),
+                      ],
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -87,27 +124,17 @@ class LocationReachedScreen extends StatelessWidget {
         child: SafeArea(
           child: CustomButton(
             text: 'Continue →',
-            onPressed: () => context.push('/day-summary'),
+            onPressed: () => context.pop(),
           ),
         ),
       ),
     );
   }
 
-  Widget _buildImagePlaceholder() {
-    return Container(
-      width: 80,
-      height: 80,
-      margin: const EdgeInsets.only(right: 12),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(12),
-        image: const DecorationImage(
-          image: NetworkImage('https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?w=200&h=200&fit=crop'), // Placeholder scenery
-          fit: BoxFit.cover,
-        )
-      ),
-    );
+  String _formatTime(int seconds) {
+    final h = seconds ~/ 3600;
+    final m = (seconds % 3600) ~/ 60;
+    return h > 0 ? '${h}h ${m}m' : '${m}m';
   }
 
   Widget _buildAddImageButton() {
@@ -117,11 +144,7 @@ class LocationReachedScreen extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: AppColors.border,
-          style: BorderStyle.solid, // Flutter standard border doesn't support dashed easily without custom painter, solid is fine for MVP
-          width: 2,
-        ),
+        border: Border.all(color: AppColors.border, width: 2),
       ),
       child: const Center(
         child: Icon(Icons.add, color: AppColors.textMuted, size: 28),

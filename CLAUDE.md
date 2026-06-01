@@ -73,6 +73,7 @@ Required in `supabase/.env.local`:
 GOOGLE_PLACES_API_KEY=...
 SUPABASE_URL=...
 SUPABASE_ANON_KEY=...
+SUPABASE_SERVICE_ROLE_KEY=...  # required by place_photo for storage uploads — get from `supabase status` (Secret key)
 OPENAI_API_KEY=...       # primary LLM — gpt-5.4-mini for classifySpokes, gpt-4o-mini for classifyHubs
 GROQ_API_KEY=...         # fallback LLM (llama-3.3-70b-versatile)
 ```
@@ -210,7 +211,10 @@ No external API calls. No DB writes. No LLM calls.
 | `mobile/lib/models/trip_models.dart`                       | Trip data models (ItineraryDay, ItineraryPlace, StartDayScreenArgs, screen arg bags) |
 | `mobile/lib/services/trip_service.dart`                    | Trip HTTP service — trip_generate + region_children                                 |
 | `mobile/lib/features/plan/plan_trip_screen.dart`           | TripSetupScreen — days + start location                                             |
-| `mobile/lib/features/navigation/start_day_screen.dart`     | StartDayScreen — Day 1 map (Google Maps), custom canvas markers, polyline, stop list |
+| `mobile/lib/features/navigation/start_day_screen.dart`     | StartDayScreen — day map (Google Maps), custom canvas markers, polyline, stop list   |
+| `mobile/lib/features/navigation/live_navigation_screen.dart` | LiveNavigationScreen — manual advance nav; tracks stop index, updates map + markers  |
+| `mobile/lib/features/completion/location_reached_screen.dart` | LocationReachedScreen — arrived screen; shows place photo + memory field; pops on Continue |
+| `mobile/lib/features/completion/day_summary_screen.dart`   | DaySummaryScreen — real stats; "Start Day N →" or "Finish Trip" based on remaining days |
 | `mobile/lib/features/itinerary/trip_itinerary_screen.dart` | ItineraryScreen — day accordion + regenerate; "Let's Go →" passes StartDayScreenArgs |
 | `mobile/lib/features/plan/place_scope_screen.dart`         | PlaceScopeScreen — hub child checkbox picker                                        |
 | `mobile/lib/features/plan/add_place_screen.dart`           | AddPlaceScreen — place search → add to trip                                         |
@@ -278,5 +282,6 @@ Never skip `gen types` — the Supabase `.from()` call is strictly typed and wil
 - Backend utility UIs (region_populate, region_discover, hub_connections_populate) — curl only
 - State-level discovery (country → states) — `region_children` returns `needs_discovery` for states; no agent yet
 - Auth / user-scoped trips
-- `LiveNavigationScreen` (`/live-nav`) — skeleton only; "Start →" in `StartDayScreen` navigates here
-- Home screen "Continue Day 2" prompt for returning users
+- Trip session persistence — closing app mid-trip loses progress; no "Continue Trip" on home screen yet
+- Memory saving on `LocationReachedScreen` — text field exists but writes nothing
+- `LiveNavigationScreen` GPS tracking — manual advance only ("Arrived" button)

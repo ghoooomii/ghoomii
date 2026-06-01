@@ -1,7 +1,7 @@
 ## Seed the DB with a destination first. The flow is:
 
 **1. Step 1** — Add a T1 hub city (e.g. Manali)
-curl -s -X POST http://127.0.0.1:54321/functions/v1/search_places -H "Content-Type: application/json" -d "{\"query\":\"Manali\"}"
+curl.exe -s -X POST http://127.0.0.1:54321/functions/v1/search_places -H "Content-Type: application/json" -d '{\"query\":\"Manali\"}'
 
 This stores the place and returns its id. Copy it.
 

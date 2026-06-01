@@ -300,7 +300,7 @@ export async function classifySpokes(
     return await callOpenAICompatible(
       "https://api.groq.com/openai/v1",
       groqKey,
-      "llama-3.3-70b-versatile",
+      "openai/gpt-oss-20b",
       messages,
     );
   }
@@ -324,7 +324,7 @@ export async function classifyHubs(
       return await callOpenAICompatibleHubs(
         "https://api.groq.com/openai/v1",
         groqKey,
-        "llama-3.3-70b-versatile",
+        "openai/gpt-oss-20b",
         messages,
       );
     } catch (err) {

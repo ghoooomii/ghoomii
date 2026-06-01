@@ -318,7 +318,12 @@ class _StartDayScreenState extends State<StartDayScreen> {
               Expanded(
                 child: CustomButton(
                   text: 'Start →',
-                  onPressed: () => context.push('/live-nav'),
+                  onPressed: () => context.push('/live-nav', extra: LiveNavScreenArgs(
+                        day: _day,
+                        dayIndex: widget.args.dayIndex,
+                        allDays: widget.args.allDays,
+                        rootPlaceName: widget.args.rootPlaceName,
+                      )),
                 ),
               ),
             ],

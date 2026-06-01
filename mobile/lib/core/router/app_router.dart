@@ -66,17 +66,20 @@ class AppRouter {
       GoRoute(
         path: '/live-nav',
         name: 'live-nav',
-        builder: (context, state) => const LiveNavigationScreen(),
+        builder: (context, state) =>
+            LiveNavigationScreen(args: state.extra as LiveNavScreenArgs),
       ),
       GoRoute(
         path: '/location-reached',
         name: 'location-reached',
-        builder: (context, state) => const LocationReachedScreen(),
+        builder: (context, state) =>
+            LocationReachedScreen(args: state.extra as LocationReachedArgs),
       ),
       GoRoute(
         path: '/day-summary',
         name: 'day-summary',
-        builder: (context, state) => const DaySummaryScreen(),
+        builder: (context, state) =>
+            DaySummaryScreen(args: state.extra as DaySummaryArgs),
       ),
       GoRoute(
         path: '/final-completion',

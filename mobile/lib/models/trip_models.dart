@@ -189,7 +189,50 @@ class PlaceScopeResult {
 
 class StartDayScreenArgs {
   final ItineraryDay day;
+  final int dayIndex;
+  final List<ItineraryDay> allDays;
   final String rootPlaceName;
 
-  const StartDayScreenArgs({required this.day, required this.rootPlaceName});
+  const StartDayScreenArgs({
+    required this.day,
+    required this.dayIndex,
+    required this.allDays,
+    required this.rootPlaceName,
+  });
+}
+
+class LiveNavScreenArgs {
+  final ItineraryDay day;
+  final int dayIndex;
+  final List<ItineraryDay> allDays;
+  final String rootPlaceName;
+  final int initialStopIndex;
+
+  const LiveNavScreenArgs({
+    required this.day,
+    required this.dayIndex,
+    required this.allDays,
+    required this.rootPlaceName,
+    this.initialStopIndex = 0,
+  });
+}
+
+class LocationReachedArgs {
+  final ItineraryPlace place;
+
+  const LocationReachedArgs({required this.place});
+}
+
+class DaySummaryArgs {
+  final ItineraryDay day;
+  final int dayIndex;
+  final List<ItineraryDay> allDays;
+  final String rootPlaceName;
+
+  const DaySummaryArgs({
+    required this.day,
+    required this.dayIndex,
+    required this.allDays,
+    required this.rootPlaceName,
+  });
 }

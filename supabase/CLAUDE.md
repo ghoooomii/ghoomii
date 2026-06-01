@@ -5,11 +5,12 @@ Active backend for Ghoomii. Supabase Postgres + Deno Edge Functions.
 ## Live Flows
 
 1. **`search_places`** — user-triggered place lookup (Google Places → Postgres)
-2. **`region_populate`** — discovers T2/T3 spokes for a T1 hub (LLM + Google + Distance Matrix)
-3. **`region_discover`** — discovers T1 hub cities for a country/state (LLM + Google)
-4. **`region_children`** — fetches cached children; auto-triggers discovery if empty
-5. **`hub_connections_populate`** — T1→T1 travel times (PostGIS + Distance Matrix)
-6. **`trip_generate`** — day-by-day itinerary from seeded graph (read-only, no external APIs)
+2. **`place_photo`** — serves place images; checks `place-photos` Storage bucket first, fetches from Google + uploads on cache miss; requires `SUPABASE_SERVICE_ROLE_KEY`
+3. **`region_populate`** — discovers T2/T3 spokes for a T1 hub (LLM + Google + Distance Matrix)
+4. **`region_discover`** — discovers T1 hub cities for a country/state (LLM + Google)
+5. **`region_children`** — fetches cached children; auto-triggers discovery if empty
+6. **`hub_connections_populate`** — T1→T1 travel times (PostGIS + Distance Matrix)
+7. **`trip_generate`** — day-by-day itinerary from seeded graph (read-only, no external APIs)
 
 See `agent_docs/edge_functions.md` for full request/response specs.
 
@@ -30,6 +31,7 @@ All Edge Functions run with `verify_jwt = false`.
 
 Env vars in `supabase/.env.local`:
 - `GOOGLE_PLACES_API_KEY`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`
+- `SUPABASE_SERVICE_ROLE_KEY` — required by `place_photo` to upload to storage; get from `supabase status` (the "Secret" key)
 - `OPENAI_API_KEY` (primary — gpt-5.4-mini for spokes, gpt-4o-mini for hubs), `GROQ_API_KEY` (fallback)
 
 ```sh
